@@ -1248,11 +1248,11 @@
           class="flex items-center gap-3 text-left group cursor-pointer"
           title="${onProfilesScreen ? "Pilih Profil Anak" : "Kembali ke Peta Petualangan"}"
         >
-          <div class="w-12 h-12 rounded-2xl overflow-hidden shadow-md border-2 border-white bg-amber-400 flex items-center justify-center shrink-0">
+          <div class="w-12 h-12 rounded-2xl overflow-hidden shadow-md bg-transparent flex items-center justify-center shrink-0">
             <img
               src="./icon.png"
               alt="Logo BOLO"
-              class="w-full h-full object-cover"
+              class="w-full h-full object-contain"
               onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';"
             />
             <span style="display:none;" class="text-2xl">🎈</span>
@@ -1268,6 +1268,15 @@
         </button>
 
         <div class="flex items-center flex-wrap gap-2 ml-auto">
+          <!-- Dropdown Pilih Suara Langsung di Header -->
+          <select
+            id="select-voice-header"
+            class="h-9 max-w-[140px] sm:max-w-[185px] rounded-2xl border-2 border-emerald-200 bg-emerald-50 px-2.5 text-xs font-extrabold text-emerald-800 focus:outline-none focus:border-emerald-400 cursor-pointer"
+            title="Pilih Suara Bolo"
+          >
+            ${VOICES.map((v) => `<option value="${v.id}" ${state.voice === v.id ? "selected" : ""}>${escapeHtml(v.name)}</option>`).join("")}
+          </select>
+
           <!-- Tombol API Key Gemini untuk Suara AI -->
           <button
             id="btn-open-apikey"
@@ -2431,6 +2440,11 @@
         if (state.screen === "profiles") return;
         goHome();
       });
+    }
+
+    const headerVoiceSelect = document.getElementById("select-voice-header");
+    if (headerVoiceSelect) {
+      headerVoiceSelect.addEventListener("change", (e) => handleVoiceChange(e.target.value));
     }
 
     const openKeyBtn = document.getElementById("btn-open-apikey");
