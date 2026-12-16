@@ -1,6 +1,6 @@
 // ============================================================
 // BOLO Sinau Moco Tulis - Metode Suku Kata (SAS) + 5 Profil Anak
-// Upgrade: Baki Pasir Anti-Macet + 3 Mode Suara (AI / Sendiri / HP)
+// Upgrade: Urutan Menulis LED Berjalan + Pelatih Pelafalan AI
 // ============================================================
 
 (function () {
@@ -415,7 +415,8 @@
     isTtsLoading: false,
     freeMode: storage.get("bolo_free_mode", false),
     sfxEnabled: storage.get("bolo_sfx", true),
-    boardMode: storage.get("bolo_board_mode", "sand"), // "sand" (Baki Pasir) | "notebook" (Buku Tulis)
+    boardMode: storage.get("bolo_board_mode", "sand"), // "sand" | "notebook"
+    ledGuideEnabled: storage.get("bolo_led_guide", true),
     screen: "profiles", // "profiles" | "home" | "mission" | "day_complete" | "certificate"
     currentActivityIndex: 0,
     mascotMood: "idle",
@@ -423,7 +424,6 @@
     wrongOptions: [],
     quizSolved: false,
     lastWrongIdx: null,
-    hasDrawn: false,
     penColor: "#2563eb",
     toastMessage: "",
     blendedRevealed: false,
@@ -437,14 +437,13 @@
     openHomeAfterSave: false
   };
 
-  // Sinkron API Key dari Voice Manager
   window.BoloSyncApiKey = (newKey) => {
     state.apiKey = newKey || "";
     render();
   };
 
   let toastTimer = null;
-  let canvasCleanup = null;
+  let writingBoardCtrl = null;
   let blendingTimers = [];
   let ttsAbortController = null;
   const audioCache = {};
@@ -582,7 +581,6 @@
 
     stopSpeech();
 
-    // MODE 1: SUARA HP (GRATIS)
     if (forceLocal || state.voice === "local") {
       speakLocal(text, rate);
       return;
@@ -591,7 +589,6 @@
     const strictMode = window.BoloVoiceManager?.isStrictAiMode?.() ?? true;
     const cacheKey = `${state.voice}::${text}`;
 
-    // MODE 2: SUARA SENDIRI (REKAMAN DI INDEXEDDB)
     if (state.voice === "custom") {
       if (window.BoloVoiceManager) {
         const customUrl = await window.BoloVoiceManager.getAudioUrl("custom", text);
@@ -616,7 +613,6 @@
       return;
     }
 
-    // MODE 3: SUARA AI (GEMINI TTS + OFFLINE CACHE INDEXEDDB)
     if (audioCache[cacheKey]) {
       audioPlayer.src = audioCache[cacheKey];
       state.isSpeaking = true;
@@ -641,7 +637,6 @@
       }
     }
 
-    // Jika belum pernah diunduh dan API key kosong
     if (!state.apiKey.trim()) {
       if (strictMode) {
         if (!silentIfMissing) showToast("🔑 Isi API Key & unduh Suara AI dulu di 🎙️ Atur Suara.");
@@ -692,6 +687,9 @@
     }
   }
 
+  window.BoloSpeakText = (text) => speakText(text);
+  window.BoloStopSpeech = stopSpeech;
+
   // ============================================================
   // HELPER PROFIL AKTIF
   // ============================================================
@@ -709,6 +707,17 @@
     if (!profile) return;
     mutator(profile);
     saveProfiles();
+  }
+
+  function awardReadingStars(bonus, score) {
+    const profile = getActiveProfile();
+    if (!profile) return;
+    updateActiveProfile((p) => {
+      p.starCount += bonus;
+    });
+    playSfx("correct");
+    showToast(`🌟 Hebat ${profile.name}! Skor baca ${score} (+${bonus} Bintang!)`);
+    render();
   }
 
   function selectProfile(id) {
@@ -843,7 +852,7 @@
       return activity.audioHasil || `Ayo baca bersama: ${activity.hasil}.`;
     }
     if (activity.tipe === "tulis") {
-      return `Ayo menulis ${activity.huruf}. Ikuti bayangannya pelan-pelan ya!`;
+      return `Ayo menulis ${activity.huruf}. Ikuti angka dan lampu yang bergerak ya!`;
     }
     if (activity.tipe === "tebak") {
       return activity.soal;
@@ -856,11 +865,11 @@
     const childName = profile?.name || "Bolo";
     if (!activity) return;
     if (activity.tipe === "fonem" || activity.tipe === "suara-gambar") {
-      state.mascotLine = `Ayo ${childName}, ketuk kartu huruf atau gambarnya: "${activity.huruf}" untuk "${activity.kata}"!`;
+      state.mascotLine = `Ayo ${childName}, dengarkan lalu coba ucapkan "${activity.kata}" biar dinilai AI!`;
     } else if (activity.tipe === "blending") {
-      state.mascotLine = `Ketuk tiap balok dari kiri ke kanan, lalu tekan "Gabungkan & Baca" ya ${childName}!`;
+      state.mascotLine = `Ketuk baloknya lalu coba bacakan "${activity.hasil}" untuk dapat skor AI ya ${childName}!`;
     } else if (activity.tipe === "tulis") {
-      state.mascotLine = `Usap jarimu di baki pasir atau papan tulis untuk menulis "${activity.huruf}"!`;
+      state.mascotLine = `Mulai dari angka 1 dan ikuti arah lampu LED untuk menulis "${activity.huruf}" ya ${childName}!`;
     } else if (activity.tipe === "tebak") {
       state.mascotLine = `Ayo tebak ${childName}! Jawaban mana yang paling tepat ya? 🤔`;
     }
@@ -957,7 +966,6 @@
       blendingTimers.push(t);
     }
 
-    // Jika mode Suara HP, ucapkan tiap balok. Jika AI/Rekam Sendiri, hindari sahut-sahutan suara HP!
     if (state.voice === "local") {
       const soundText = activity.bunyiPotongan?.[tileIndex] || activity.potongan[tileIndex];
       speakLocal(soundText, 0.82);
@@ -995,7 +1003,7 @@
       tiles.forEach((el) => el.classList.remove("blend-block-active"));
       state.blendedRevealed = true;
       state.mascotMood = "happy";
-      state.mascotLine = `Yey ${profile?.name || "Bolo"}! Dibacanya "${activity.hasil}"! Keren sekali! 🎉`;
+      state.mascotLine = `Yey ${profile?.name || "Bolo"}! Dibacanya "${activity.hasil}"! Sekarang coba ucapkan biar dinilai AI ya! 🎉`;
 
       playSfx("correct");
 
@@ -1060,7 +1068,6 @@
     state.wrongOptions = [];
     state.quizSolved = false;
     state.lastWrongIdx = null;
-    state.hasDrawn = false;
     state.blendedRevealed = false;
     state.showParentTips = false;
     state.mascotMood = "idle";
@@ -1083,7 +1090,6 @@
     state.wrongOptions = [];
     state.quizSolved = false;
     state.lastWrongIdx = null;
-    state.hasDrawn = false;
     state.blendedRevealed = false;
     state.showParentTips = false;
     state.mascotMood = "idle";
@@ -1180,6 +1186,48 @@
     }
   }
 
+  function openReadingStudio() {
+    stopSpeech();
+    playSfx("pop");
+    const profile = getActiveProfile();
+    if (window.BoloReadingCoach) {
+      window.BoloReadingCoach.openReadingStudio({
+        studentName: profile?.name || "Bolo",
+        studentId: profile?.id || "default",
+        onEarnStars: awardReadingStars
+      });
+    }
+  }
+
+  function openPronunciationForCurrentActivity() {
+    const activity = getCurrentActivity();
+    const profile = getActiveProfile();
+    if (!activity || !window.BoloReadingCoach) return;
+
+    stopSpeech();
+    playSfx("pop");
+
+    let targetText = "";
+    let hint = "";
+    if (activity.tipe === "fonem" || activity.tipe === "suara-gambar") {
+      targetText = activity.kata || activity.huruf;
+      hint = `Ucapkan kata "${targetText}" dengan lantang dan jelas!`;
+    } else if (activity.tipe === "blending") {
+      targetText = activity.hasil;
+      hint = `Bacakan "${activity.hasil}" dengan jelas! Contoh: ${activity.kataContoh}.`;
+    }
+
+    if (!targetText) return;
+    window.BoloReadingCoach.openForTarget({
+      text: targetText,
+      emoji: activity.gambar || "🗣️",
+      hint,
+      studentName: profile?.name || "Bolo",
+      studentId: profile?.id || "default",
+      onEarnStars: awardReadingStars
+    });
+  }
+
   function handleVoiceChange(newVoiceId, fromModal = false) {
     stopSpeech();
     state.voice = newVoiceId;
@@ -1190,7 +1238,6 @@
     showToast(`🎙️ Suara aktif: ${chosen ? chosen.name : newVoiceId}`);
     render();
 
-    // Jika ganti ke AI tanpa API Key dari dropdown, langsung buka menu Atur Suara
     if (!fromModal && newVoiceId !== "local" && newVoiceId !== "custom" && !state.apiKey.trim()) {
       openVoiceSettings();
     }
@@ -1237,215 +1284,121 @@
   }
 
   // ============================================================
-  // BAKI PASIR & PAPAN TULIS ANTI-MACET (SMOOTH TOUCH & MOUSE)
+  // INISIALISASI BAKI PASIR & LAMPU LED URUTAN MENULIS
   // ============================================================
-  function initCanvas() {
-    if (canvasCleanup) {
-      canvasCleanup();
-      canvasCleanup = null;
+  function initWritingBoard() {
+    if (writingBoardCtrl) {
+      writingBoardCtrl.cleanup();
+      writingBoardCtrl = null;
     }
 
-    const canvas = document.getElementById("tracing-canvas");
-    if (!canvas) return;
+    const activity = getCurrentActivity();
+    const guideCanvas = document.getElementById("guide-canvas");
+    const drawCanvas = document.getElementById("tracing-canvas");
+    if (!activity || !guideCanvas || !drawCanvas || !window.BoloWritingBoard) return;
 
-    const ctx = canvas.getContext("2d");
-    let drawing = false;
-    let lastPos = null;
-    let lastMid = null;
-    let rainbowHue = 0;
-    let lastWidth = 0;
-    let lastTouchTime = 0;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    const setupSize = (force = false) => {
-      const parent = canvas.parentElement;
-      if (!parent) return;
-      const w = Math.floor(parent.clientWidth);
-      const h = Math.floor(parent.clientHeight);
-      if (!w || !h) return;
-      // Jangan reset kanvas kalau cuma tinggi address bar HP berubah
-      if (!force && Math.abs(w - lastWidth) < 16) return;
-
-      // Simpan coretan lama sebelum resize jika ada
-      let snapshot = null;
-      if (state.hasDrawn && canvas.width > 0 && canvas.height > 0) {
-        snapshot = document.createElement("canvas");
-        snapshot.width = canvas.width;
-        snapshot.height = canvas.height;
-        snapshot.getContext("2d").drawImage(canvas, 0, 0);
-      }
-
-      lastWidth = w;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-
-      if (snapshot) {
-        ctx.drawImage(snapshot, 0, 0, canvas.width, canvas.height);
-      }
-    };
-
-    const getCoords = (clientX, clientY) => {
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = rect.width ? canvas.width / rect.width : 1;
-      const scaleY = rect.height ? canvas.height / rect.height : 1;
-      return {
-        x: (clientX - rect.left) * scaleX,
-        y: (clientY - rect.top) * scaleY
-      };
-    };
-
-    const getStrokeColor = () => {
-      if (state.boardMode === "sand" && state.penColor === "sand") {
-        return "#b45309";
-      }
-      if (state.penColor === "rainbow") {
-        rainbowHue = (rainbowHue + 4) % 360;
-        return `hsl(${rainbowHue}, 90%, 50%)`;
-      }
-      return state.penColor;
-    };
-
-    const beginStroke = (clientX, clientY) => {
-      const pos = getCoords(clientX, clientY);
-      drawing = true;
-      lastPos = pos;
-      lastMid = pos;
-
-      const color = getStrokeColor();
-      const radius = (state.boardMode === "sand" ? 10 : 7) * dpr;
-
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.fill();
-
-      if (!state.hasDrawn) {
-        state.hasDrawn = true;
-        playSfx("pop");
+    writingBoardCtrl = window.BoloWritingBoard.mount({
+      guideCanvas,
+      drawCanvas,
+      targetText: activity.huruf,
+      boardMode: state.boardMode,
+      penColor: state.penColor,
+      guideEnabled: state.ledGuideEnabled,
+      onSfx: playSfx,
+      onStatusUpdate(msg, highlight) {
         const statusEl = document.getElementById("draw-status");
         if (statusEl) {
-          statusEl.textContent = "✨ Keren! Lanjutkan sampai hurufnya rapi ya!";
-          statusEl.className = "text-center text-xs sm:text-sm text-emerald-600 font-extrabold";
+          statusEl.textContent = msg;
+          statusEl.className = highlight
+            ? "text-center text-xs sm:text-sm text-emerald-600 font-extrabold"
+            : "text-center text-xs sm:text-sm text-slate-500 font-bold";
         }
+      },
+      onLetterListUpdate(info) {
+        // Perbarui badge langkah (Langkah 1 / 3)
+        const stepBadge = document.getElementById("writing-step-badge");
+        if (stepBadge) {
+          if (!state.ledGuideEnabled) {
+            stepBadge.textContent = "✍️ Mode Bebas";
+          } else if (info.wordDone || info.letterDone) {
+            stepBadge.textContent = "✅ Selesai!";
+          } else {
+            stepBadge.textContent = `💡 Langkah ${info.activeStrokeIdx + 1} / ${info.totalStrokes}`;
+          }
+        }
+
+        // Perbarui strip pilihan huruf (untuk kata seperti BACA, MAKAN, dll.)
+        const strip = document.getElementById("writing-word-strip");
+        if (strip && info.letters.length > 1) {
+          strip.innerHTML = info.letters
+            .map((ch, idx) => {
+              const isDone = info.completedLetters.includes(idx);
+              const isActive = idx === info.currentLetterIdx;
+              const cls = isActive
+                ? "bg-amber-400 border-amber-500 text-amber-950 scale-110 shadow-md"
+                : isDone
+                  ? "bg-emerald-500 border-emerald-600 text-white"
+                  : "bg-white border-slate-200 text-slate-500";
+              return `
+                <button
+                  type="button"
+                  data-pick-letter="${idx}"
+                  class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border-2 font-fredoka font-bold text-base flex items-center justify-center transition cursor-pointer ${cls}"
+                >
+                  ${isDone && !isActive ? "✓" : escapeHtml(ch)}
+                </button>
+              `;
+            })
+            .join("");
+
+          strip.querySelectorAll("[data-pick-letter]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const idx = parseInt(btn.getAttribute("data-pick-letter"), 10);
+              writingBoardCtrl?.selectLetter(idx);
+            });
+          });
+        }
+      },
+      onAllComplete(text) {
+        const profile = getActiveProfile();
+        const mascotText = document.getElementById("mascot-line-text");
+        if (mascotText) {
+          mascotText.textContent = `Hebat sekali ${profile?.name || "Bolo"}! Tulisan "${text}" selesai sesuai urutan! 🌟`;
+        }
+        const mascotAvatar = document.getElementById("mission-mascot-avatar");
+        if (mascotAvatar) {
+          mascotAvatar.classList.remove("bolo-idle");
+          mascotAvatar.classList.add("bolo-happy");
+          mascotAvatar.innerHTML = getMascotSVG("happy");
+        }
+        showToast(`🌟 Hebat! Berhasil menulis "${text}" sesuai urutan lampu!`);
       }
-    };
+    });
 
-    const moveStroke = (clientX, clientY) => {
-      if (!drawing || !lastPos || !lastMid) return;
-      const pos = getCoords(clientX, clientY);
-      const mid = {
-        x: (lastPos.x + pos.x) / 2,
-        y: (lastPos.y + pos.y) / 2
-      };
+    document.getElementById("btn-clear-canvas")?.addEventListener("click", () => {
+      writingBoardCtrl?.clear();
+    });
 
-      const isSand = state.boardMode === "sand";
-      const width = (isSand ? 20 : 14) * dpr;
-
-      if (isSand) {
-        // Efek cekungan lembut baki pasir
-        ctx.beginPath();
-        ctx.moveTo(lastMid.x, lastMid.y);
-        ctx.quadraticCurveTo(lastPos.x, lastPos.y, mid.x, mid.y);
-        ctx.lineWidth = width + 4 * dpr;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.strokeStyle = "rgba(255, 251, 235, 0.7)";
-        ctx.stroke();
-      }
-
-      ctx.beginPath();
-      ctx.moveTo(lastMid.x, lastMid.y);
-      ctx.quadraticCurveTo(lastPos.x, lastPos.y, mid.x, mid.y);
-      ctx.lineWidth = width;
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      ctx.strokeStyle = getStrokeColor();
-      ctx.stroke();
-
-      lastPos = pos;
-      lastMid = mid;
-    };
-
-    const endStroke = () => {
-      drawing = false;
-      lastPos = null;
-      lastMid = null;
-    };
-
-    // Touch Events (Prioritas utama HP — passive: false agar layar tidak ikut scroll)
-    const onTouchStart = (e) => {
-      if (e.touches.length !== 1) return;
-      e.preventDefault();
-      lastTouchTime = Date.now();
-      const t = e.touches[0];
-      beginStroke(t.clientX, t.clientY);
-    };
-
-    const onTouchMove = (e) => {
-      if (!drawing || e.touches.length !== 1) return;
-      e.preventDefault();
-      lastTouchTime = Date.now();
-      const t = e.touches[0];
-      moveStroke(t.clientX, t.clientY);
-    };
-
-    const onTouchEnd = (e) => {
-      if (!drawing) return;
-      e.preventDefault();
-      endStroke();
-    };
-
-    // Mouse Events (Untuk Laptop / PC)
-    const onMouseDown = (e) => {
-      if (Date.now() - lastTouchTime < 500) return;
-      beginStroke(e.clientX, e.clientY);
-    };
-
-    const onMouseMove = (e) => {
-      if (!drawing || Date.now() - lastTouchTime < 500) return;
-      moveStroke(e.clientX, e.clientY);
-    };
-
-    const onMouseUp = () => endStroke();
-
-    // Inisialisasi ukuran kanvas segera
-    setupSize(true);
-    const initTimer = setTimeout(() => setupSize(true), 220);
-
-    const onResize = () => setupSize(false);
-
-    canvas.addEventListener("touchstart", onTouchStart, { passive: false });
-    canvas.addEventListener("touchmove", onTouchMove, { passive: false });
-    canvas.addEventListener("touchend", onTouchEnd, { passive: false });
-    canvas.addEventListener("touchcancel", onTouchEnd, { passive: false });
-    canvas.addEventListener("mousedown", onMouseDown);
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", onMouseUp);
-    window.addEventListener("resize", onResize);
-
-    const clearBtn = document.getElementById("btn-clear-canvas");
-    const onClear = () => {
+    document.getElementById("btn-toggle-led")?.addEventListener("click", () => {
       playSfx("pop");
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      state.hasDrawn = false;
-      const statusEl = document.getElementById("draw-status");
-      if (statusEl) {
-        statusEl.textContent =
-          state.boardMode === "sand"
-            ? "🏖️ Usap jarimu di baki pasir untuk menulis!"
-            : "✏️ Sentuh atau seret jarimu di papan untuk menulis";
-        statusEl.className = "text-center text-xs sm:text-sm text-slate-400 font-bold";
+      state.ledGuideEnabled = !state.ledGuideEnabled;
+      storage.set("bolo_led_guide", state.ledGuideEnabled);
+      writingBoardCtrl?.setGuideEnabled(state.ledGuideEnabled);
+      const btn = document.getElementById("btn-toggle-led");
+      if (btn) {
+        btn.className = `px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer ${
+          state.ledGuideEnabled ? "bg-emerald-500 text-white shadow-sm" : "bg-slate-200 text-slate-500"
+        }`;
+        btn.textContent = state.ledGuideEnabled ? "💡 LED: ON" : "💡 LED: OFF";
       }
-    };
-    if (clearBtn) clearBtn.addEventListener("click", onClear);
+    });
 
     document.querySelectorAll("[data-pen-color]").forEach((btn) => {
       btn.addEventListener("click", () => {
         playSfx("pop");
-        state.penColor = btn.getAttribute("data-pen-color");
+        const color = btn.getAttribute("data-pen-color");
+        state.penColor = color;
+        writingBoardCtrl?.setPenColor(color);
         document.querySelectorAll("[data-pen-color]").forEach((b) => {
           b.classList.remove("ring-4", "ring-amber-300", "scale-110");
         });
@@ -1464,27 +1417,13 @@
         } else if (mode === "notebook" && state.penColor === "sand") {
           state.penColor = "#2563eb";
         }
-        state.hasDrawn = false;
         render();
       });
     });
-
-    canvasCleanup = () => {
-      clearTimeout(initTimer);
-      canvas.removeEventListener("touchstart", onTouchStart);
-      canvas.removeEventListener("touchmove", onTouchMove);
-      canvas.removeEventListener("touchend", onTouchEnd);
-      canvas.removeEventListener("touchcancel", onTouchEnd);
-      canvas.removeEventListener("mousedown", onMouseDown);
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
-      window.removeEventListener("resize", onResize);
-      if (clearBtn) clearBtn.removeEventListener("click", onClear);
-    };
   }
 
   // ============================================================
-  // RENDER HEADER (TOMBOL ATUR SUARA SELALU TERLIHAT JELAS DI HP)
+  // RENDER HEADER
   // ============================================================
   function renderHeader() {
     const profile = getActiveProfile();
@@ -1513,13 +1452,12 @@
               BOLO Sinau
             </h1>
             <p class="text-[10px] sm:text-xs text-slate-500 font-extrabold mt-0.5">
-              Membaca & Menulis • 30 Hari
+              Membaca &amp; Menulis • 30 Hari
             </p>
           </div>
         </button>
 
         <div class="flex items-center flex-wrap gap-2 ml-auto">
-          <!-- Tombol Atur Suara (AI / Rekam Sendiri / HP) SELALU MUNCUL TEKSNYA -->
           <button
             id="btn-open-voicemanager"
             type="button"
@@ -1527,7 +1465,7 @@
             title="Pilih Suara AI, Rekam Suara Sendiri, atau Suara HP"
           >
             <span>🎙️</span>
-            <span class="max-w-[115px] sm:max-w-[160px] truncate">${escapeHtml(getActiveVoiceShortLabel())}</span>
+            <span class="max-w-[110px] sm:max-w-[155px] truncate">${escapeHtml(getActiveVoiceShortLabel())}</span>
             <i class="fa-solid fa-gear text-[10px] text-sky-600"></i>
           </button>
 
@@ -1621,7 +1559,7 @@
               </div>
               <div>
                 <h3 class="font-fredoka text-lg font-bold text-slate-700">Buat Profil Baru</h3>
-                <p class="text-xs font-bold text-slate-400 mt-0.5">Isi nama anak & orang tua</p>
+                <p class="text-xs font-bold text-slate-400 mt-0.5">Isi nama anak &amp; orang tua</p>
               </div>
             </button>
           `;
@@ -1922,6 +1860,9 @@
               `
                   : ""
               }
+              <button id="btn-open-reading-studio" type="button" class="btn-3d btn-3d-violet px-5 py-3 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
+                🎤 Latihan Baca &amp; Skor AI
+              </button>
               <button id="btn-home-voice-setup" type="button" class="btn-3d bg-white/95 text-sky-700 px-4 py-3 rounded-2xl font-fredoka font-bold text-sm flex items-center gap-1.5 cursor-pointer">
                 🎙️ Rekam / Unduh Suara
               </button>
@@ -1997,16 +1938,20 @@
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <button id="btn-play-activity-audio" type="button" class="btn-3d btn-3d-emerald px-7 py-3 rounded-2xl font-fredoka font-bold text-base flex items-center gap-2 cursor-pointer">
-              🔊 Dengarkan "${escapeHtml(activity.huruf)}"
+          <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <button id="btn-play-activity-audio" type="button" class="btn-3d btn-3d-emerald px-5 py-3 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
+              🔊 Dengarkan
+            </button>
+
+            <button id="btn-practice-pronounce" type="button" class="btn-3d btn-3d-violet px-5 py-3 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
+              🎤 Coba Ucapkan &amp; Nilai AI
             </button>
 
             ${
               activity.tips
                 ? `
               <button id="btn-toggle-tips" type="button" class="text-xs font-extrabold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-3.5 py-2.5 rounded-2xl transition cursor-pointer">
-                💡 ${state.showParentTips ? "Tutup Tips" : "Tips Orang Tua"}
+                💡 ${state.showParentTips ? "Tutup Tips" : "Tips"}
               </button>
             `
                 : ""
@@ -2049,13 +1994,13 @@
         .join(`<span class="text-amber-400 font-black text-2xl select-none">+</span>`);
 
       return `
-        <div class="text-center space-y-6 flex-1 flex flex-col justify-center items-center py-3 card-enter">
+        <div class="text-center space-y-5 flex-1 flex flex-col justify-center items-center py-3 card-enter">
           <div>
             <span class="text-xs font-black text-amber-800 bg-amber-100 border-2 border-amber-300 px-4 py-1 rounded-full uppercase tracking-wider">
-              🧩 Rangkai Suku Kata & Baca
+              🧩 Rangkai Suku Kata &amp; Baca
             </span>
             <p class="text-xs sm:text-sm text-slate-500 font-bold mt-2">
-              Ketuk balok satu per satu, lalu tekan tombol hijau untuk membacanya!
+              Ketuk balok satu per satu, dengarkan, lalu coba ucapkan biar dinilai AI!
             </p>
           </div>
 
@@ -2063,9 +2008,14 @@
             ${tilesHtml}
           </div>
 
-          <button id="btn-blend-all" type="button" class="btn-3d btn-3d-emerald px-8 py-3.5 rounded-2xl font-fredoka font-bold text-base sm:text-lg flex items-center gap-2 cursor-pointer">
-            ✨ Gabungkan & Baca!
-          </button>
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button id="btn-blend-all" type="button" class="btn-3d btn-3d-emerald px-6 py-3 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
+              ✨ Gabungkan &amp; Baca!
+            </button>
+            <button id="btn-practice-pronounce" type="button" class="btn-3d btn-3d-violet px-6 py-3 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
+              🎤 Coba Baca &amp; Nilai AI
+            </button>
+          </div>
 
           <div
             id="blending-result-box"
@@ -2089,13 +2039,13 @@
       `;
     }
 
-    // TIPE 3: BAKI PASIR & PAPAN TULIS ANTI-MACET
+    // TIPE 3: BAKI PASIR & PAPAN TULIS DENGAN URUTAN ANGKA & LAMPU LED
     if (activity.tipe === "tulis") {
-      const len = activity.huruf.length;
-      const guideSize =
-        len > 10 ? "text-4xl sm:text-5xl" : len > 3 ? "text-6xl sm:text-7xl" : "text-[148px] sm:text-[190px]";
-
       const isSand = state.boardMode === "sand";
+      const letters = window.BoloWritingBoard
+        ? window.BoloWritingBoard.extractLetters(activity.huruf)
+        : [activity.huruf];
+
       const crayons = [
         ...(isSand ? [{ val: "sand", label: "Pasir", cls: "bg-amber-700" }] : []),
         { val: "#2563eb", label: "Biru", cls: "bg-blue-500" },
@@ -2109,10 +2059,10 @@
         : "border-sky-200 writing-canvas-container";
 
       return `
-        <div class="space-y-3.5 flex-1 flex flex-col justify-between">
-          <div class="flex flex-wrap items-center justify-between gap-2.5">
-            <div class="space-y-1">
-              <!-- Pilih Mode Baki Pasir / Buku Tulis -->
+        <div class="space-y-3 flex-1 flex flex-col justify-between">
+          <!-- Bar Mode Papan, Lampu LED & Badge Langkah -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
               <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1">
                 <button type="button" data-board-mode="sand" class="px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer ${
                   isSand ? "bg-amber-400 text-amber-950 shadow-sm" : "text-slate-500"
@@ -2125,11 +2075,25 @@
                   📓 Buku Tulis
                 </button>
               </div>
-              <p class="text-xs sm:text-sm text-slate-600 font-bold">
-                ${escapeHtml(activity.panduan)}
-              </p>
+
+              <button id="btn-toggle-led" type="button" class="px-2.5 py-1.5 rounded-xl text-[11px] font-black transition cursor-pointer ${
+                state.ledGuideEnabled ? "bg-emerald-500 text-white shadow-sm" : "bg-slate-200 text-slate-500"
+              }">
+                ${state.ledGuideEnabled ? "💡 LED: ON" : "💡 LED: OFF"}
+              </button>
             </div>
 
+            <span id="writing-step-badge" class="text-[11px] font-black bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1 rounded-full">
+              💡 Langkah 1
+            </span>
+          </div>
+
+          <p class="text-xs sm:text-sm text-slate-600 font-bold">
+            ${escapeHtml(activity.panduan)}
+          </p>
+
+          <!-- Pilihan Warna Krayon & Ratakan -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
               <div class="flex items-center gap-1.5 px-1">
                 ${crayons
@@ -2152,10 +2116,17 @@
                 🧹 Ratakan
               </button>
             </div>
+
+            ${
+              letters.length > 1
+                ? `<div id="writing-word-strip" class="flex flex-wrap items-center gap-1.5"></div>`
+                : ""
+            }
           </div>
 
+          <!-- Area Papan Tulis (2 Layer Canvas: Panduan LED + Coretan Anak) -->
           <div
-            class="relative border-[5px] ${boardBgStyle} rounded-3xl overflow-hidden min-h-[260px] sm:min-h-[300px] flex-1 shadow-inner select-none"
+            class="relative border-[5px] ${boardBgStyle} rounded-3xl overflow-hidden min-h-[270px] sm:min-h-[320px] flex-1 shadow-inner select-none"
             style="touch-action: none;"
           >
             ${
@@ -2170,11 +2141,10 @@
             `
             }
 
-            <div class="absolute inset-0 flex items-center justify-center select-none pointer-events-none opacity-25 px-4 text-center">
-              <span class="font-fredoka ${guideSize} font-bold ${isSand ? "text-amber-800" : "text-slate-600"} leading-none tracking-wider">
-                ${escapeHtml(activity.huruf)}
-              </span>
-            </div>
+            <canvas
+              id="guide-canvas"
+              class="absolute inset-0 w-full h-full pointer-events-none block"
+            ></canvas>
 
             <canvas
               id="tracing-canvas"
@@ -2183,16 +2153,8 @@
             ></canvas>
           </div>
 
-          <div id="draw-status" class="text-center text-xs sm:text-sm ${
-            state.hasDrawn ? "text-emerald-600 font-extrabold" : "text-slate-400 font-bold"
-          }">
-            ${
-              state.hasDrawn
-                ? "✨ Keren! Lanjutkan sampai hurufnya rapi ya!"
-                : isSand
-                  ? "🏖️ Usap jarimu di baki pasir untuk menulis!"
-                  : "✏️ Sentuh atau seret jarimu di papan untuk menulis"
-            }
+          <div id="draw-status" class="text-center text-xs sm:text-sm text-slate-500 font-bold">
+            💡 Mulai dari angka 1, ikuti lampu LED yang bergerak ke bintang ★!
           </div>
         </div>
       `;
@@ -2261,7 +2223,7 @@
         <div class="space-y-6 flex-1 flex flex-col justify-center py-3 card-enter">
           <div class="text-center space-y-2">
             <span class="text-xs font-black text-purple-700 bg-purple-100 border-2 border-purple-200 px-4 py-1 rounded-full uppercase tracking-wider inline-block">
-              🎯 Tebak Kata & Gambar
+              🎯 Tebak Kata &amp; Gambar
             </span>
             <h3 class="font-fredoka text-xl sm:text-2xl text-slate-800 font-bold leading-snug">
               ${escapeHtml(activity.soal)}
@@ -2343,13 +2305,12 @@
           <div class="flex items-center gap-1.5 px-1">${stepDotsHtml}</div>
         </div>
 
-        <!-- Bar Pilih Suara + Tombol Rekam/Unduh -->
         <div class="bg-white/95 rounded-2xl p-2.5 px-3 shadow-sm border-2 border-white flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-          <div class="flex items-center gap-2 flex-1">
+          <div class="flex items-center gap-2 flex-1 min-w-0">
             <span class="text-xs font-extrabold text-slate-500 shrink-0">🎙️ Suara:</span>
             <select
               id="select-voice-mission"
-              class="flex-1 bg-slate-50 border-2 border-slate-200 focus:border-emerald-400 focus:outline-none rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-700"
+              class="flex-1 min-w-0 bg-slate-50 border-2 border-slate-200 focus:border-emerald-400 focus:outline-none rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-700"
             >
               ${voiceOptionsHtml}
             </select>
@@ -2602,22 +2563,12 @@
       });
     }
 
-    const voiceMgrBtn = document.getElementById("btn-open-voicemanager");
-    if (voiceMgrBtn) voiceMgrBtn.addEventListener("click", openVoiceSettings);
+    document.getElementById("btn-open-voicemanager")?.addEventListener("click", openVoiceSettings);
+    document.getElementById("btn-switch-profile")?.addEventListener("click", goProfiles);
+    document.getElementById("btn-toggle-sfx")?.addEventListener("click", toggleSfx);
+    document.getElementById("btn-toggle-freemode")?.addEventListener("click", toggleFreeMode);
+    document.getElementById("btn-restart")?.addEventListener("click", restartActiveChild);
 
-    const switchBtn = document.getElementById("btn-switch-profile");
-    if (switchBtn) switchBtn.addEventListener("click", goProfiles);
-
-    const sfxBtn = document.getElementById("btn-toggle-sfx");
-    if (sfxBtn) sfxBtn.addEventListener("click", toggleSfx);
-
-    const freeBtn = document.getElementById("btn-toggle-freemode");
-    if (freeBtn) freeBtn.addEventListener("click", toggleFreeMode);
-
-    const restartBtn = document.getElementById("btn-restart");
-    if (restartBtn) restartBtn.addEventListener("click", restartActiveChild);
-
-    // Event Modal Profil
     if (state.editingSlotId !== null) {
       document.getElementById("btn-close-modal")?.addEventListener("click", closeProfileModal);
       document.getElementById("btn-cancel-modal")?.addEventListener("click", closeProfileModal);
@@ -2640,7 +2591,6 @@
       document.getElementById("profile-modal-form")?.addEventListener("submit", saveProfileModal);
     }
 
-    // Event Layar Pilih Profil
     if (state.screen === "profiles") {
       document.querySelectorAll("[data-add-slot]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -2669,8 +2619,8 @@
       });
     }
 
-    // Event Beranda
     if (state.screen === "home") {
+      document.getElementById("btn-open-reading-studio")?.addEventListener("click", openReadingStudio);
       document.getElementById("btn-home-voice-setup")?.addEventListener("click", openVoiceSettings);
 
       const editActiveBtn = document.getElementById("btn-edit-active-profile");
@@ -2705,12 +2655,12 @@
       });
     }
 
-    // Event Misi
     if (state.screen === "mission") {
       const activity = getCurrentActivity();
 
       document.getElementById("btn-back-home")?.addEventListener("click", goHome);
       document.getElementById("btn-mission-voice-setup")?.addEventListener("click", openVoiceSettings);
+      document.getElementById("btn-practice-pronounce")?.addEventListener("click", openPronunciationForCurrentActivity);
 
       document.getElementById("select-voice-mission")?.addEventListener("change", (e) => {
         handleVoiceChange(e.target.value);
@@ -2771,11 +2721,10 @@
       document.getElementById("btn-next-activity")?.addEventListener("click", nextActivity);
 
       if (activity && activity.tipe === "tulis") {
-        initCanvas();
+        initWritingBoard();
       }
     }
 
-    // Event Perayaan Harian
     if (state.screen === "day_complete") {
       const profile = getActiveProfile();
       document.getElementById("btn-go-next-day")?.addEventListener("click", () => {
@@ -2784,7 +2733,6 @@
       document.getElementById("btn-complete-home")?.addEventListener("click", goHome);
     }
 
-    // Event Sertifikat
     if (state.screen === "certificate") {
       document.getElementById("input-student-name")?.addEventListener("input", (e) => {
         updateActiveProfile((p) => {
@@ -2828,9 +2776,9 @@
       return;
     }
 
-    if (canvasCleanup) {
-      canvasCleanup();
-      canvasCleanup = null;
+    if (writingBoardCtrl) {
+      writingBoardCtrl.cleanup();
+      writingBoardCtrl = null;
     }
 
     let screenHtml = "";
