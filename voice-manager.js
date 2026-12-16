@@ -636,9 +636,9 @@ if (activity.tipe === "cerita_mini" && activity.kalimat && !activity.kalimat.inc
       <!-- Input file tersembunyi -->
       <input id="vm-hidden-audio-input" type="file" accept=".mp3,audio/mpeg,audio/*" class="hidden" />
 
-      <!-- Pengaturan Auto-Upload GitHub -->
-      <details class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3" ${ghReady ? "" : "open"}>
-        <summary class="cursor-pointer flex items-center justify-between text-xs font-extrabold text-slate-700 select-none">
+      <!-- Pengaturan Auto-Upload GitHub (otomatis mengecil saat sudah aktif agar area huruf lega) -->
+      <details class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3 shrink-0" ${ghReady ? "" : "open"}>
+        <summary class="cursor-pointer flex items-center justify-between text-xs font-extrabold text-slate-700 select-none py-0.5">
           <span>🐙 Auto-Upload ke GitHub (${ghReady ? "✅ Aktif" : "Opsional • Belum Disetting"})</span>
           <span class="text-[11px] text-sky-600">Atur ▾</span>
         </summary>
@@ -672,8 +672,8 @@ if (activity.tipe === "cerita_mini" && activity.kalimat && !activity.kalimat.inc
           : ""
       }
 
-      <!-- Grid 26 Huruf -->
-      <div class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1">
+      <!-- Grid 28 Huruf (Area Scroll Lega di HP) -->
+      <div class="flex-1 min-h-[260px] sm:min-h-[300px] overflow-y-auto overscroll-contain grid grid-cols-1 sm:grid-cols-2 gap-2.5 pr-1.5 pt-1 pb-2">
         ${cardsHtml}
       </div>
     `;
@@ -813,7 +813,7 @@ if (activity.tipe === "cerita_mini" && activity.kalimat && !activity.kalimat.inc
 
     container.innerHTML = `
       <div class="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-        <div class="toy-card bg-white rounded-[2rem] p-5 sm:p-6 w-full max-w-2xl max-h-[92vh] flex flex-col gap-3.5 card-enter border-emerald-300">
+        <div class="toy-card bg-white rounded-[2rem] p-4 sm:p-6 w-full max-w-2xl h-[88dvh] max-h-[760px] flex flex-col gap-3 card-enter border-emerald-300">
           <!-- Header Modal -->
           <div class="flex items-center justify-between gap-2">
             <div>
