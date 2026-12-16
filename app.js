@@ -558,35 +558,68 @@
       return;
     }
 
+    const strictAi = window.BoloVoiceManager?.isStrictAiMode?.() || false;
     const cacheKey = `${state.voice}::${text}`;
+
+    // 1. Cek cache memori sesi
     if (audioCache[cacheKey]) {
       audioPlayer.src = audioCache[cacheKey];
       state.isSpeaking = true;
       updateVoiceControlsUI();
-      audioPlayer.play().catch(() => speakLocal(text, rate));
+      audioPlayer.play().catch(() => { if (!strictAi) speakLocal(text, rate); });
       return;
     }
 
+    // 2. Cek penyimpanan permanen IndexedDB (hasil pre-download!)
+    if (window.BoloVoiceManager) {
+      const offlineUrl = await window.BoloVoiceManager.getAudioUrl(state.voice, text);
+      if (offlineUrl) {
+        audioCache[cacheKey] = offlineUrl;
+        audioPlayer.src = offlineUrl;
+        state.isSpeaking = true;
+        updateVoiceControlsUI();
+        audioPlayer.play().catch(() => { if (!strictAi) speakLocal(text, rate); });
+        return;
+      }
+    }
+
+    // 3. Jika belum pernah diunduh, ambil dari Gemini lalu simpan permanen ke IndexedDB
     state.isTtsLoading = true;
     updateVoiceControlsUI();
     ttsAbortController = new AbortController();
+    const currentSignal = ttsAbortController.signal;
 
     try {
-      const audioUrl = await fetchGeminiAudio(text, state.voice, ttsAbortController.signal);
+      const audioUrl = await fetchGeminiAudio(text, state.voice, currentSignal);
+      if (currentSignal.aborted) return;
+
       audioCache[cacheKey] = audioUrl;
+
+      // Simpan juga ke IndexedDB agar besok tidak perlu download ulang
+      if (window.BoloVoiceManager) {
+        fetch(audioUrl)
+          .then((r) => r.blob())
+          .then((b) => window.BoloVoiceManager.saveBlob(state.voice, text, b))
+          .catch(() => {});
+      }
+
       state.isTtsLoading = false;
       state.isSpeaking = true;
       updateVoiceControlsUI();
       audioPlayer.src = audioUrl;
-      audioPlayer.play().catch(() => speakLocal(text, rate));
+      audioPlayer.play().catch(() => { if (!strictAi) speakLocal(text, rate); });
     } catch (err) {
       state.isTtsLoading = false;
       updateVoiceControlsUI();
       if (err.name === "AbortError") return;
-      if (err.message && err.message.includes("429")) {
-        showToast("⚠️ Kuota suara AI penuh (batas per menit). Dialihkan ke Suara HP.");
+      if (strictAi) {
+        showToast("⚠️ Suara AI belum diunduh / kuota penuh. Unduh dulu di menu ☁️ Unduh Suara.");
+      } else {
+        if (err.message && err.message.includes("429")) {
+          showToast("⚠️ Kuota suara AI penuh. Dialihkan ke Suara HP.");
+        }
+        speakLocal(text, rate);
       }
-      speakLocal(text, rate);
     }
   }
 
@@ -1291,6 +1324,18 @@
             <i class="fa-solid fa-key"></i>
             <span class="hidden sm:inline">${hasKey ? "Suara AI Aktif" : "API Suara AI"}</span>
           </button>
+
+          <!-- Tombol Setting & Download Suara AI -->
+          <button
+            id="btn-open-voicemanager"
+            type="button"
+            class="px-3 h-9 rounded-2xl border-2 bg-sky-50 border-sky-300 text-sky-700 text-xs font-extrabold flex items-center gap-1.5 btn-3d cursor-pointer"
+            title="Setting & Download Suara AI Offline"
+          >
+            <i class="fa-solid fa-cloud-arrow-down"></i>
+            <span class="hidden sm:inline">Unduh Suara</span>
+          </button>
+          
 
           ${
             onProfilesScreen || !profile
@@ -2445,6 +2490,16 @@
     const headerVoiceSelect = document.getElementById("select-voice-header");
     if (headerVoiceSelect) {
       headerVoiceSelect.addEventListener("change", (e) => handleVoiceChange(e.target.value));
+    }
+
+    const voiceMgrBtn = document.getElementById("btn-open-voicemanager");
+    if (voiceMgrBtn && window.BoloVoiceManager) {
+      voiceMgrBtn.addEventListener("click", () => {
+        playSfx("pop");
+        window.BoloVoiceManager.openModal(state.voice, (pickedVoice) => {
+          handleVoiceChange(pickedVoice);
+        });
+      });
     }
 
     const openKeyBtn = document.getElementById("btn-open-apikey");
