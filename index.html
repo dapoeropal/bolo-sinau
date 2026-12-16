@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>BOLO Sinau Moco Tulis • Petualangan Fonik 30 Hari</title>
+  <title>BOLO Sinau Moco Tulis • Belajar Membaca & Menulis 30 Hari</title>
 
   <!-- PWA Manifest, Theme Color & Ikon -->
   <link rel="manifest" href="./manifest.json">
@@ -70,7 +70,6 @@
         navigator.serviceWorker
           .register("./sw.js", { updateViaCache: "none" })
           .then((reg) => {
-            // Cek update tiap kali aplikasi dibuka kembali dari background
             document.addEventListener("visibilitychange", () => {
               if (document.visibilityState === "visible") {
                 reg.update().catch(() => {});
@@ -80,7 +79,6 @@
           .catch((err) => console.warn("SW gagal didaftarkan:", err));
       });
 
-      // Reload otomatis jika ada Service Worker versi baru yang aktif
       navigator.serviceWorker.addEventListener("controllerchange", () => {
         if (refreshing) return;
         refreshing = true;

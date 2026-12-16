@@ -1,7 +1,7 @@
 {
-  "name": "BOLO Sinau Moco Tulis - Fonik 30 Hari",
+  "name": "BOLO Sinau Moco Tulis - Metode Suku Kata 30 Hari",
   "short_name": "BOLO Sinau",
-  "description": "Aplikasi belajar membaca dan menulis Metode Fonik 30 hari dengan 5 profil anak.",
+  "description": "Aplikasi belajar membaca dan menulis Metode Suku Kata (SAS) 30 hari dengan 5 profil anak.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
