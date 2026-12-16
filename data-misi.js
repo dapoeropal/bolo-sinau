@@ -1,1524 +1,1293 @@
-// Database Kurikulum 30 Hari - Metode Fonik Lengkap Bahasa Indonesia
-// Mengikuti Urutan Perkembangan Konsonan:
-//   Vokal (a,i,u,e,o) -> Tahap 1 (m,b,p,w,h) -> Tahap 2 (d,n,t,k,g,y,z)
-//   -> Tahap 3 (f,v,j,c) -> Tahap 4 (s,l,r + digraf ng,ny,kh,sy)
-// Serta 5 Jenjang Kata Blending–Segmenting:
-//   1) Terbuka Berulang  2) Terbuka Konsonan Sama  3) Terbuka Campuran
-//   4) Suku Tertutup Bertahap (1 suku -> 1 suku tertutup -> 2 suku tertutup)
-//   5) Diftong (ai, au) & Digraf (ng, ny, kh, sy)
+// Database Kurikulum 30 Hari - Metode Suku Kata (SAS) Ringan & Menyenangkan
+// Kompatibel penuh dengan app.js & voice-manager.js
 window.MISI_30_HARI = [
-  // =========================================================================
-  // MINGGU 1 (HARI 1–7): Vokal (a, i, u, e, o) & Konsonan Tahap 1 (m, b, p, w, h)
-  // Jenjang Kata 1–2: Suku Kata Terbuka Berulang & Konsonan Sama
-  // =========================================================================
+  // ==========================================================
+  // MINGGU 1: Huruf Vokal & Suku Kata Awal (B, C, D, G)
+  // ==========================================================
   {
     hari: 1,
-    judul: "Bunyi Vokal a, i, u",
-    kategori: "Fonik Vokal",
-    deskripsi: "Mengenal bunyi murni vokal a, i, u dengan gerakan mulut & cerita mini.",
+    judul: "Mengenal Huruf Vokal A, I, U",
+    kategori: "Vokal Dasar",
+    deskripsi: "Belajar bentuk, bunyi, dan menulis huruf A, I, dan U.",
     icon: "🍎",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "a",
-        kapital: "A",
-        bunyi: "aaa",
+        tipe: "suara-gambar",
+        huruf: "A",
+        kapital: "a",
+        bunyi: "A",
         gambar: "🍎",
-        kata: "apel",
-        gerakan: "Buka tangan & mulut lebar seperti menggigit apel sambil berbunyi 'aaa!'",
-        tips: "Pada huruf vokal, nama huruf dan bunyinya sama. Ucapkan jelas dengan mulut terbuka lebar.",
-        audioFile: "./audio/a.mp3",
-        audioText: "Bunyi huruf ini adalah aaa. Aaa, apel!"
+        kata: "Apel",
+        tips: "Ajak anak mengucapkan A sambil membuka mulut lebar seperti menggigit apel.",
+        audioText: "Ini huruf A. A untuk Apel."
       },
       {
-        tipe: "fonem",
-        huruf: "i",
-        kapital: "I",
-        bunyi: "iii",
+        tipe: "suara-gambar",
+        huruf: "I",
+        kapital: "i",
+        bunyi: "I",
         gambar: "🐟",
-        kata: "ikan",
-        gerakan: "Tarik senyum lebar sambil menggerakkan tangan seperti ikan berenang: 'iii!'",
-        tips: "Minta anak tersenyum lebar saat mengucapkan bunyi 'i'.",
-        audioFile: "./audio/i.mp3",
-        audioText: "Bunyi huruf ini adalah iii. Iii, ikan!"
+        kata: "Ikan",
+        tips: "Ajak anak tersenyum lebar saat mengucapkan huruf I.",
+        audioText: "Ini huruf I. I untuk Ikan."
       },
       {
-        tipe: "fonem",
-        huruf: "u",
-        kapital: "U",
-        bunyi: "uuu",
-        gambar: "🐍",
-        kata: "ular",
-        gerakan: "Katupkan telapak tangan dan monyongkan ujung bibir kecil: 'uuu!'",
-        tips: "Tunjukkan bentuk bibir membulat kecil saat berbunyi 'uuu'.",
-        audioFile: "./audio/u.mp3",
-        audioText: "Bunyi huruf ini adalah uuu. Uuu, ular!"
+        tipe: "suara-gambar",
+        huruf: "U",
+        kapital: "u",
+        bunyi: "U",
+        gambar: "🍠",
+        kata: "Ubi",
+        tips: "Ajak anak memonyongkan bibir ke depan saat mengucapkan huruf U.",
+        audioText: "Ini huruf U. U untuk Ubi."
       },
-      {
-        tipe: "deteksi_bunyi",
-        hurufTarget: "a",
-        bunyiTarget: "aaa",
-        kata: "hidung",
-        gambar: "👃",
-        adaBunyi: false,
-        penjelasan: "Kata 'hidung' tidak mengandung bunyi 'a'."
-      },
-      {
-        tipe: "cerita_mini",
-        judul: "Cerita Bunyi 'a'",
-        hurufFokus: "a",
-        gambar: "🍎",
-        kalimat: "{NAMA} makan apel.",
-        pertanyaanOrtu: "Coba tunjuk huruf 'a' di kalimat ini! Kamu suka buah apa lagi selain apel?",
-        tipsOrtu: "Tunjuk setiap kata perlahan dengan jari dan apresiasi setiap huruf yang dikenali anak."
-      },
-      { tipe: "tulis", huruf: "a", panduan: "Buat lingkaran kecil, lalu tarik garis tegak pendek di kanan." },
-      { tipe: "tebak", soal: "Kata 🍎 'apel' diawali bunyi apa?", pilihan: ["aaa (a)", "iii (i)", "uuu (u)"], jawaban: 0 }
+      { tipe: "tulis", huruf: "A", panduan: "Tarik garis miring kiri, miring kanan, lalu garis datar di tengah." },
+      { tipe: "tulis", huruf: "I", panduan: "Tarik garis lurus dari atas ke bawah." },
+      { tipe: "tebak", soal: "Mana gambar yang berawalan huruf A?", pilihan: ["🍎 Apel", "🐟 Ikan", "🍠 Ubi"], jawaban: 0 }
     ]
   },
   {
     hari: 2,
-    judul: "Bunyi Vokal e, o & Tes Telinga",
-    kategori: "Fonik Vokal",
-    deskripsi: "Melengkapi bunyi vokal e dan o serta latihan deteksi bunyi vokal.",
+    judul: "Mengenal Huruf Vokal E dan O",
+    kategori: "Vokal Dasar",
+    deskripsi: "Melengkapi huruf vokal dengan E dan O.",
     icon: "🔥",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "e",
-        kapital: "E",
-        bunyi: "eee",
+        tipe: "suara-gambar",
+        huruf: "E",
+        kapital: "e",
+        bunyi: "E",
         gambar: "🪣",
-        kata: "ember",
-        gerakan: "Pegang gagang ember pura-pura sambil berbunyi 'eee!'",
-        tips: "Kenalkan bunyi 'e' taling (seperti ember/ekor) terlebih dahulu.",
-        audioFile: "./audio/e.mp3",
-        audioText: "Bunyi huruf ini adalah eee. Eee, ember!"
+        kata: "Ember",
+        tips: "Ucapkan E dengan jelas seperti pada kata Ember.",
+        audioText: "Ini huruf E. E untuk Ember."
       },
       {
-        tipe: "fonem",
-        huruf: "o",
-        kapital: "O",
-        bunyi: "ooo",
+        tipe: "suara-gambar",
+        huruf: "O",
+        kapital: "o",
+        bunyi: "O",
         gambar: "🔥",
-        kata: "obor",
-        gerakan: "Bentuk lingkaran bulat dengan tangan dan mulut: 'ooo!'",
-        tips: "Bibir membentuk lingkaran O saat berbunyi 'ooo'.",
-        audioFile: "./audio/o.mp3",
-        audioText: "Bunyi huruf ini adalah ooo. Ooo, obor!"
+        kata: "Obor",
+        tips: "Bentuk mulut bulat seperti huruf O saat mengucapkannya.",
+        audioText: "Ini huruf O. O untuk Obor."
       },
-      {
-        tipe: "deteksi_bunyi",
-        hurufTarget: "o",
-        bunyiTarget: "ooo",
-        kata: "obor",
-        gambar: "🔥",
-        adaBunyi: true,
-        penjelasan: "Benar! Ada bunyi 'o' di awal dan tengah kata 'obor'."
-      },
-      { tipe: "tulis", huruf: "e", panduan: "Tarik garis datar ke kanan, lalu melingkar ke atas dan turun." },
-      { tipe: "tulis", huruf: "o", panduan: "Buat lingkaran bulat sempurna seperti donat." },
-      { tipe: "tebak", soal: "Mana benda yang diawali bunyi 'ooo'?", pilihan: ["🪣 ember", "🔥 obor", "🐟 ikan"], jawaban: 1 }
+      { tipe: "tulis", huruf: "E", panduan: "Buat garis lurus ke bawah, lalu beri 3 garis pendek ke kanan." },
+      { tipe: "tulis", huruf: "O", panduan: "Buat lingkaran bulat seperti telur atau donat." },
+      { tipe: "tebak", soal: "Gambar manakah yang berawalan huruf O?", pilihan: ["🪣 Ember", "🔥 Obor", "🍎 Apel"], jawaban: 1 }
     ]
   },
   {
     hari: 3,
-    judul: "Bunyi 'mmm' (m) & Kata Berulang",
-    kategori: "Tahap 1 • Jenjang 1",
-    deskripsi: "Mengenal konsonan bibir 'm' dan suku kata terbuka berulang (mama).",
-    icon: "🍉",
+    judul: "Huruf B & Suku Kata BA, BI, BU",
+    kategori: "Suku Kata",
+    deskripsi: "Mengenal huruf B dan menggabungkannya menjadi BA, BI, BU.",
+    icon: "🎈",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "m",
-        kapital: "M",
-        bunyi: "mmm",
-        gambar: "🍉",
-        kata: "melon",
-        gerakan: "Elus perut seperti makan makanan enak sambil bergumam 'mmmm!'",
-        tips: "Ingatkan anak: namanya 'em', tetapi bunyinya cukup rapatkan bibir dan dengungkan 'mmm'.",
-        audioFile: "./audio/m.mp3",
-        audioText: "Bunyi huruf ini adalah mmm. Mmm, melon!"
+        tipe: "suara-gambar",
+        huruf: "B",
+        kapital: "b",
+        bunyi: "B",
+        gambar: "🎈",
+        kata: "Balon",
+        tips: "Tunjukkan dua perut bulat pada huruf B besar.",
+        audioText: "Ini huruf B. B untuk Balon."
       },
       {
         tipe: "blending",
-        potongan: ["m", "a"],
-        bunyiPotongan: ["mmm", "aaa"],
-        hasil: "ma",
-        gambar: "👩",
-        kataContoh: "mama",
-        audioHasil: "mmm, aaa, jadi ma!"
+        potongan: ["B", "A"],
+        bunyiPotongan: ["B", "A"],
+        hasil: "BA",
+        gambar: "🧱",
+        kataContoh: "BATA",
+        audioHasil: "B, A, dibaca BA! Contohnya BATA."
       },
       {
         tipe: "blending",
-        potongan: ["m", "a", "m", "a"],
-        bunyiPotongan: ["mmm", "aaa", "mmm", "aaa"],
-        hasil: "mama",
-        gambar: "👩",
-        kataContoh: "mama tersayang",
-        audioHasil: "ma, ma, jadi mama!"
+        potongan: ["B", "I"],
+        bunyiPotongan: ["B", "I"],
+        hasil: "BI",
+        gambar: "🟦",
+        kataContoh: "BIRU",
+        audioHasil: "B, I, dibaca BI! Contohnya BIRU."
       },
       {
-        tipe: "segmenting",
-        gambar: "👩",
-        kata: "mama",
-        sukuKata: ["ma", "ma"],
-        hurufBunyi: ["m", "a", "m", "a"]
+        tipe: "blending",
+        potongan: ["B", "U"],
+        bunyiPotongan: ["B", "U"],
+        hasil: "BU",
+        gambar: "📚",
+        kataContoh: "BUKU",
+        audioHasil: "B, U, dibaca BU! Contohnya BUKU."
       },
-      { tipe: "tulis", huruf: "m", panduan: "Garis pendek turun, lalu buat dua lengkungan bukit ke kanan." },
-      { tipe: "tebak", soal: "Bunyi 'mmm' digabung 'aaa' menjadi...", pilihan: ["ma", "mi", "mu"], jawaban: 0 }
+      { tipe: "tulis", huruf: "B", panduan: "Garis tegak ke bawah, lalu beri dua perut melengkung ke kanan." },
+      { tipe: "tebak", soal: "Huruf B bertemu U dibaca apa?", pilihan: ["BA", "BI", "BU"], jawaban: 2 }
     ]
   },
   {
     hari: 4,
-    judul: "Bunyi 'b' & Kata bobo, bibi, ibu",
-    kategori: "Tahap 1 • Jenjang 1",
-    deskripsi: "Mengenal konsonan bibir 'b' dan menyusun kartu suku kata berulang.",
-    icon: "🎈",
+    judul: "Huruf C & Suku Kata CA, CI, CU",
+    kategori: "Suku Kata",
+    deskripsi: "Mengenal huruf C dan suku kata CA, CI, CU.",
+    icon: "🌶️",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "b",
-        kapital: "B",
-        bunyi: "b",
-        gambar: "🎈",
-        kata: "balon",
-        gerakan: "Letupkan bibir lembut seperti balon meletus kecil: 'b, b, b!'",
-        tips: "Ucapkan letupan bibir 'b' pendek tanpa tambahan 'be' panjang.",
-        audioFile: "./audio/b.mp3",
-        audioText: "Bunyi huruf ini adalah b pendek. Balon!"
+        tipe: "suara-gambar",
+        huruf: "C",
+        kapital: "c",
+        bunyi: "C",
+        gambar: "🌶️",
+        kata: "Cabe",
+        tips: "Huruf C bentuknya seperti bulan sabit yang terbuka ke kanan.",
+        audioText: "Ini huruf C. C untuk Cabe."
       },
       {
         tipe: "blending",
-        potongan: ["b", "o", "b", "o"],
-        bunyiPotongan: ["b", "ooo", "b", "ooo"],
-        hasil: "bobo",
-        gambar: "😴",
-        kataContoh: "adik bobo",
-        audioHasil: "bo, bo, jadi bobo!"
+        potongan: ["C", "A"],
+        bunyiPotongan: ["C", "A"],
+        hasil: "CA",
+        gambar: "🌶️",
+        kataContoh: "CABE",
+        audioHasil: "C, A, dibaca CA! Contohnya CABE."
       },
       {
         tipe: "blending",
-        potongan: ["i", "b", "u"],
-        bunyiPotongan: ["iii", "b", "uuu"],
-        hasil: "ibu",
-        gambar: "👩‍👦",
-        kataContoh: "ibu baik",
-        audioHasil: "i, bu, jadi ibu!"
+        potongan: ["C", "I"],
+        bunyiPotongan: ["C", "I"],
+        hasil: "CI",
+        gambar: "💍",
+        kataContoh: "CINCIN",
+        audioHasil: "C, I, dibaca CI! Contohnya CINCIN."
       },
       {
-        tipe: "susun_suku",
-        gambar: "👩",
-        kata: "bibi",
-        target: ["bi", "bi"],
-        pilihan: ["bi", "ma", "bi", "bu"]
+        tipe: "blending",
+        potongan: ["C", "U"],
+        bunyiPotongan: ["C", "U"],
+        hasil: "CU",
+        gambar: "🧼",
+        kataContoh: "CUCI",
+        audioHasil: "C, U, dibaca CU! Contohnya CUCI."
       },
-      { tipe: "tulis", huruf: "b", panduan: "Tarik garis lurus dari atas ke bawah, lalu beri perut bulat di kanan bawah." },
-      { tipe: "tebak", soal: "Gabungan bunyi 'i' + 'bu' menjadi kata...", pilihan: ["ubi", "ibu", "abu"], jawaban: 1 }
+      { tipe: "tulis", huruf: "C", panduan: "Buat lengkungan setengah lingkaran terbuka ke arah kanan." },
+      { tipe: "tebak", soal: "Suku kata pertama dari kata 🌶️ CABE adalah...", pilihan: ["CI", "CA", "CU"], jawaban: 1 }
     ]
   },
   {
     hari: 5,
-    judul: "Bunyi 'p' & Kata pipi, pipa, api",
-    kategori: "Tahap 1 • Jenjang 2",
-    deskripsi: "Mengenal bunyi 'p' dan suku kata konsonan sama (pipi, pipa).",
-    icon: "🍌",
+    judul: "Huruf D & Suku Kata DA, DI, DU",
+    kategori: "Suku Kata",
+    deskripsi: "Mengenal huruf D dan suku kata DA, DI, DU.",
+    icon: "🎲",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "p",
-        kapital: "P",
-        bunyi: "p",
-        gambar: "🍌",
-        kata: "pisang",
-        gerakan: "Taro jari di depan mulut dan embuskan bunyi 'p, p, p' seperti meniup lilin!",
-        tips: "Bunyi 'p' hanya embusan udara lembut di bibir tanpa getaran tenggorokan.",
-        audioFile: "./audio/p.mp3",
-        audioText: "Bunyi huruf ini adalah p lembut. Pisang!"
+        tipe: "suara-gambar",
+        huruf: "D",
+        kapital: "d",
+        bunyi: "D",
+        gambar: "🎲",
+        kata: "Dadu",
+        tips: "Huruf D punya satu perut besar melengkung ke kanan.",
+        audioText: "Ini huruf D. D untuk Dadu."
       },
       {
         tipe: "blending",
-        potongan: ["p", "i", "p", "i"],
-        bunyiPotongan: ["p", "iii", "p", "iii"],
-        hasil: "pipi",
-        gambar: "😊",
-        kataContoh: "pipi bulat",
-        audioHasil: "pi, pi, jadi pipi!"
+        potongan: ["D", "A"],
+        bunyiPotongan: ["D", "A"],
+        hasil: "DA",
+        gambar: "🎲",
+        kataContoh: "DADU",
+        audioHasil: "D, A, dibaca DA! Contohnya DADU."
       },
       {
         tipe: "blending",
-        potongan: ["p", "i", "p", "a"],
-        bunyiPotongan: ["p", "iii", "p", "aaa"],
-        hasil: "pipa",
-        gambar: "🚰",
-        kataContoh: "pipa air",
-        audioHasil: "pi, pa, jadi pipa!"
+        potongan: ["D", "I"],
+        bunyiPotongan: ["D", "I"],
+        hasil: "DI",
+        gambar: "🦕",
+        kataContoh: "DINO",
+        audioHasil: "D, I, dibaca DI! Contohnya DINO."
       },
       {
-        tipe: "segmenting",
-        gambar: "🚰",
-        kata: "pipa",
-        sukuKata: ["pi", "pa"],
-        hurufBunyi: ["p", "i", "p", "a"]
+        tipe: "blending",
+        potongan: ["D", "U"],
+        bunyiPotongan: ["D", "U"],
+        hasil: "DU",
+        gambar: "🌵",
+        kataContoh: "DURI",
+        audioHasil: "D, U, dibaca DU! Contohnya DURI."
       },
-      { tipe: "tulis", huruf: "p", panduan: "Garis lurus turun agak panjang, lalu beri kepala bulat di kanan atas." },
-      { tipe: "tebak", soal: "Kata 🔥 'api' diakhiri suku kata...", pilihan: ["pa", "pi", "pu"], jawaban: 1 }
+      { tipe: "tulis", huruf: "D", panduan: "Garis lurus ke bawah, lalu beri satu perut besar ke kanan." },
+      { tipe: "tebak", soal: "D bertemu I dibaca...", pilihan: ["DA", "DI", "DU"], jawaban: 1 }
     ]
   },
   {
     hari: 6,
-    judul: "Bunyi 'w' & 'h' (bawa, bahu)",
-    kategori: "Tahap 1 • Jenjang 3",
-    deskripsi: "Melengkapi konsonan Tahap 1 (w, h) dan merangkainya menjadi kata terbuka.",
-    icon: "🥕",
+    judul: "Huruf G & Suku Kata GA, GI, GU",
+    kategori: "Suku Kata",
+    deskripsi: "Mengenal huruf G dan suku kata GA, GI, GU.",
+    icon: "🐘",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "w",
-        kapital: "W",
-        bunyi: "w",
-        gambar: "🥕",
-        kata: "wortel",
-        gerakan: "Tiup lembut ke telapak tangan seperti angin: 'w, w, w!'",
-        tips: "Bentuk bibir membulat kecil seperti 'u' lalu buka cepat menjadi 'w'.",
-        audioFile: "./audio/w.mp3",
-        audioText: "Bunyi huruf ini adalah w lembut. Wortel!"
-      },
-      {
-        tipe: "fonem",
-        huruf: "h",
-        kapital: "H",
-        bunyi: "hhh",
-        gambar: "🐅",
-        kata: "harimau",
-        gerakan: "Taro telapak tangan di depan mulut lalu embuskan napas hangat: 'hhh!'",
-        tips: "Minta anak merasakan udara hangat di telapak tangan saat berbunyi 'hhh'.",
-        audioFile: "./audio/h.mp3",
-        audioText: "Bunyi huruf ini adalah hhh. Harimau!"
+        tipe: "suara-gambar",
+        huruf: "G",
+        kapital: "g",
+        bunyi: "G",
+        gambar: "🐘",
+        kata: "Gajah",
+        tips: "Huruf G mirip huruf C yang diberi garis kecil masuk di tengah.",
+        audioText: "Ini huruf G. G untuk Gajah."
       },
       {
         tipe: "blending",
-        potongan: ["b", "a", "w", "a"],
-        bunyiPotongan: ["b", "aaa", "w", "aaa"],
-        hasil: "bawa",
-        gambar: "🎒",
-        kataContoh: "bawa tas",
-        audioHasil: "ba, wa, jadi bawa!"
+        potongan: ["G", "A"],
+        bunyiPotongan: ["G", "A"],
+        hasil: "GA",
+        gambar: "🐘",
+        kataContoh: "GAJAH",
+        audioHasil: "G, A, dibaca GA! Contohnya GAJAH."
       },
       {
         tipe: "blending",
-        potongan: ["b", "a", "h", "u"],
-        bunyiPotongan: ["b", "aaa", "hhh", "uuu"],
-        hasil: "bahu",
-        gambar: "🧍",
-        kataContoh: "bahu kuat",
-        audioHasil: "ba, hu, jadi bahu!"
+        potongan: ["G", "I"],
+        bunyiPotongan: ["G", "I"],
+        hasil: "GI",
+        gambar: "🦷",
+        kataContoh: "GIGI",
+        audioHasil: "G, I, dibaca GI! Contohnya GIGI."
       },
       {
-        tipe: "deteksi_bunyi",
-        hurufTarget: "h",
-        bunyiTarget: "hhh",
-        kata: "hiu",
-        gambar: "🦈",
-        adaBunyi: true,
-        penjelasan: "Betul! Kata 'hiu' diawali bunyi napas hangat 'hhh'."
+        tipe: "blending",
+        potongan: ["G", "U"],
+        bunyiPotongan: ["G", "U"],
+        hasil: "GU",
+        gambar: "🍬",
+        kataContoh: "GULA",
+        audioHasil: "G, U, dibaca GU! Contohnya GULA."
       },
-      { tipe: "tulis", huruf: "w", panduan: "Tarik garis miring turun, naik, turun, lalu naik lagi." }
+      { tipe: "tulis", huruf: "G", panduan: "Buat lengkung seperti C, lalu beri garis kecil masuk ke dalam." },
+      { tipe: "tebak", soal: "Kata 🦷 GIGI diawali suku kata...", pilihan: ["GA", "GI", "GU"], jawaban: 1 }
     ]
   },
   {
     hari: 7,
-    judul: "Evaluasi Minggu 1 (Vokal + m,b,p,w,h)",
-    kategori: "Review Minggu 1",
-    deskripsi: "Merangkai semua bunyi Tahap 1 menjadi kata & kalimat pendek bersama Orang Tua.",
+    judul: "Evaluasi Minggu 1: Rangkai Kata Dasar",
+    kategori: "Review & Tantangan",
+    deskripsi: "Merangkai suku kata menjadi kata: BA-CA, DA-DU, BU-DI.",
     icon: "🏆",
     aktivitas: [
       {
         tipe: "blending",
-        potongan: ["u", "b", "i"],
-        bunyiPotongan: ["uuu", "b", "iii"],
-        hasil: "ubi",
-        gambar: "🍠",
-        kataContoh: "ubi manis",
-        audioHasil: "u, bi, jadi ubi!"
+        potongan: ["BA", "CA"],
+        bunyiPotongan: ["BA", "CA"],
+        hasil: "BACA",
+        gambar: "📖",
+        kataContoh: "BACA BUKU",
+        audioHasil: "BA, CA, dibaca BACA! Contohnya BACA BUKU."
       },
       {
-        tipe: "susun_suku",
-        gambar: "🎒",
-        kata: "bawa",
-        target: ["ba", "wa"],
-        pilihan: ["wa", "pi", "ba", "ma"]
+        tipe: "blending",
+        potongan: ["DA", "DU"],
+        bunyiPotongan: ["DA", "DU"],
+        hasil: "DADU",
+        gambar: "🎲",
+        kataContoh: "MAIN DADU",
+        audioHasil: "DA, DU, dibaca DADU! Contohnya MAIN DADU."
       },
       {
-        tipe: "cerita_mini",
-        judul: "Cerita Ibu & Ubi",
-        hurufFokus: "b",
-        gambar: "🍠",
-        kalimat: "Ibu bawa ubi.",
-        pertanyaanOrtu: "Siapa yang membawa ubi di cerita ini? Coba tunjuk kata 'ibu' dan 'ubi'!",
-        tipsOrtu: "Tekankan bunyi 'b' pada kata ibu, bawa, dan ubi sambil menunjuk tiap kata."
+        tipe: "blending",
+        potongan: ["BU", "DI"],
+        bunyiPotongan: ["BU", "DI"],
+        hasil: "BUDI",
+        gambar: "👦",
+        kataContoh: "NAMA BUDI",
+        audioHasil: "BU, DI, dibaca BUDI! Contohnya NAMA BUDI."
       },
-      { tipe: "tulis", huruf: "ibu", panduan: "Tulis kata 'ibu' (coba juga Tahap 2 Baki Pasir!)." },
-      { tipe: "tebak", soal: "Mana kata yang cocok dengan gambar 🍠?", pilihan: ["api", "ubi", "ibu"], jawaban: 1 }
+      { tipe: "tulis", huruf: "BACA", panduan: "Tulis kata BACA dengan rapi di papan." },
+      { tipe: "tebak", soal: "BA ditambah CA dibaca apa?", pilihan: ["BAJU", "BACA", "BATU"], jawaban: 1 }
     ]
   },
 
-  // =========================================================================
-  // MINGGU 2 (HARI 8–14): Konsonan Tahap 2 (d, n, t, k, g, y, z)
-  // Jenjang Kata 2–3: Suku Terbuka Konsonan Sama & Terbuka Campuran
-  // =========================================================================
+  // ==========================================================
+  // MINGGU 2: Konsonan Tengah (H, J, K, L, M, N)
+  // ==========================================================
   {
     hari: 8,
-    judul: "Bunyi 'd' & Kata dadu, budi",
-    kategori: "Tahap 2 • Jenjang 2",
-    deskripsi: "Mengenal bunyi 'd', membedakannya dari 'b', dan segmenting suku kata.",
-    icon: "🎲",
+    judul: "Huruf H & Suku Kata HA, HI, HU",
+    kategori: "Suku Kata",
+    deskripsi: "Belajar huruf H dan suku kata HA, HI, HU.",
+    icon: "🐅",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "d",
-        kapital: "D",
-        bunyi: "d",
-        gambar: "🎲",
-        kata: "dadu",
-        gerakan: "Ketuk meja pelan seperti drum: 'd, d, d!'",
-        tips: "Bantu anak mengingat: huruf 'd' punya perut di kiri, berbeda dengan 'b'.",
-        audioFile: "./audio/d.mp3",
-        audioText: "Bunyi huruf ini adalah d pendek. Dadu!"
+        tipe: "suara-gambar",
+        huruf: "H",
+        kapital: "h",
+        bunyi: "H",
+        gambar: "🐅",
+        kata: "Harimau",
+        tips: "Huruf H berbentuk seperti tangga dengan dua tiang dan satu jembatan.",
+        audioText: "Ini huruf H. H untuk Harimau."
       },
       {
         tipe: "blending",
-        potongan: ["d", "a", "d", "u"],
-        bunyiPotongan: ["d", "aaa", "d", "uuu"],
-        hasil: "dadu",
-        gambar: "🎲",
-        kataContoh: "main dadu",
-        audioHasil: "da, du, jadi dadu!"
+        potongan: ["H", "A"],
+        bunyiPotongan: ["H", "A"],
+        hasil: "HA",
+        gambar: "☀️",
+        kataContoh: "HARI",
+        audioHasil: "H, A, dibaca HA! Contohnya HARI."
       },
       {
         tipe: "blending",
-        potongan: ["b", "u", "d", "i"],
-        bunyiPotongan: ["b", "uuu", "d", "iii"],
-        hasil: "budi",
-        gambar: "👦",
-        kataContoh: "nama budi",
-        audioHasil: "bu, di, jadi budi!"
+        potongan: ["H", "I"],
+        bunyiPotongan: ["H", "I"],
+        hasil: "HI",
+        gambar: "🦈",
+        kataContoh: "HIU",
+        audioHasil: "H, I, dibaca HI! Contohnya HIU."
       },
       {
-        tipe: "segmenting",
-        gambar: "🎲",
-        kata: "dadu",
-        sukuKata: ["da", "du"],
-        hurufBunyi: ["d", "a", "d", "u"]
+        tipe: "blending",
+        potongan: ["H", "U"],
+        bunyiPotongan: ["H", "U"],
+        hasil: "HU",
+        gambar: "🌧️",
+        kataContoh: "HUJAN",
+        audioHasil: "H, U, dibaca HU! Contohnya HUJAN."
       },
-      { tipe: "tulis", huruf: "d", panduan: "Buat lingkaran kecil dulu, lalu tarik garis tegak panjang di kanan." },
-      { tipe: "tebak", soal: "Gambar 🎲 dibaca...", pilihan: ["dadu", "budi", "pipa"], jawaban: 0 }
+      { tipe: "tulis", huruf: "H", panduan: "Buat dua garis tegak, lalu hubungkan di tengah." },
+      { tipe: "tebak", soal: "Hewan 🦈 HIU diawali suku kata...", pilihan: ["HA", "HI", "HU"], jawaban: 1 }
     ]
   },
   {
     hari: 9,
-    judul: "Bunyi 'nnn' (n) & Kata ini, mana",
-    kategori: "Tahap 2 • Jenjang 3",
-    deskripsi: "Mengenal bunyi dengung 'nnn', tes telinga, dan menyusun suku kata.",
-    icon: "🍍",
+    judul: "Huruf J & Suku Kata JA, JI, JU",
+    kategori: "Suku Kata",
+    deskripsi: "Belajar huruf J dan suku kata JA, JI, JU.",
+    icon: "⏰",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "n",
-        kapital: "N",
-        bunyi: "nnn",
-        gambar: "🍍",
-        kata: "nanas",
-        gerakan: "Rentangkan tangan seperti pesawat terbang sambil berbunyi 'nnnnn!'",
-        tips: "Tempelkan ujung lidah di belakang gigi atas lalu dengungkan 'nnn', bukan 'en'.",
-        audioFile: "./audio/n.mp3",
-        audioText: "Bunyi huruf ini adalah nnn. Nnn, nanas!"
+        tipe: "suara-gambar",
+        huruf: "J",
+        kapital: "j",
+        bunyi: "J",
+        gambar: "⏰",
+        kata: "Jam",
+        tips: "Huruf J bentuknya seperti gagang payung terbalik.",
+        audioText: "Ini huruf J. J untuk Jam."
       },
       {
         tipe: "blending",
-        potongan: ["i", "n", "i"],
-        bunyiPotongan: ["iii", "nnn", "iii"],
-        hasil: "ini",
-        gambar: "👇",
-        kataContoh: "ini dadu",
-        audioHasil: "i, ni, jadi ini!"
+        potongan: ["J", "A"],
+        bunyiPotongan: ["J", "A"],
+        hasil: "JA",
+        gambar: "🖐️",
+        kataContoh: "JARI",
+        audioHasil: "J, A, dibaca JA! Contohnya JARI."
       },
       {
-        tipe: "deteksi_bunyi",
-        hurufTarget: "n",
-        bunyiTarget: "nnn",
-        kata: "nanas",
-        gambar: "🍍",
-        adaBunyi: true,
-        penjelasan: "Benar! Ada bunyi 'nnn' di awal dan tengah kata 'nanas'."
+        tipe: "blending",
+        potongan: ["J", "I"],
+        bunyiPotongan: ["J", "I"],
+        hasil: "JI",
+        gambar: "🦒",
+        kataContoh: "JERAPAH",
+        audioHasil: "J, I, dibaca JI!"
       },
       {
-        tipe: "susun_suku",
-        gambar: "🧭",
-        kata: "mana",
-        target: ["ma", "na"],
-        pilihan: ["na", "du", "ma", "bi"]
+        tipe: "blending",
+        potongan: ["J", "U"],
+        bunyiPotongan: ["J", "U"],
+        hasil: "JU",
+        gambar: "🏆",
+        kataContoh: "JUARA",
+        audioHasil: "J, U, dibaca JU! Contohnya JUARA."
       },
-      { tipe: "tulis", huruf: "n", panduan: "Garis pendek turun, lalu buat satu lengkungan bukit ke kanan." },
-      { tipe: "tebak", soal: "Kata 🍍 'nanas' diawali bunyi...", pilihan: ["mmm", "nnn", "hhh"], jawaban: 1 }
+      { tipe: "tulis", huruf: "J", panduan: "Garis lurus ke bawah lalu lengkungkan ke kiri bawah." },
+      { tipe: "tebak", soal: "JA ditambah RI dibaca...", pilihan: ["🖐️ JARI", "⏰ JAM", "🏆 JUARA"], jawaban: 0 }
     ]
   },
   {
     hari: 10,
-    judul: "Bunyi 't' & Kata mata, pita, topi",
-    kategori: "Tahap 2 • Jenjang 3",
-    deskripsi: "Mengenal bunyi ketukan lidah 't' dan memecah suku kata terbuka.",
-    icon: "👁️",
+    judul: "Huruf K & Suku Kata KA, KI, KU",
+    kategori: "Suku Kata",
+    deskripsi: "Belajar huruf K dan suku kata KA, KI, KU.",
+    icon: "🐈",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "t",
-        kapital: "T",
-        bunyi: "t",
-        gambar: "🤠",
-        kata: "topi",
-        gerakan: "Tengok kanan-kiri seperti jam berdetak: 't, t, t!'",
-        tips: "Ucapkan bunyi 't' pendek di ujung lidah, bukan 'te' panjang.",
-        audioFile: "./audio/t.mp3",
-        audioText: "Bunyi huruf ini adalah t pendek. Topi!"
+        tipe: "suara-gambar",
+        huruf: "K",
+        kapital: "k",
+        bunyi: "K",
+        gambar: "🐈",
+        kata: "Kucing",
+        tips: "Satu tiang tegak ditambah dua garis miring ke kanan.",
+        audioText: "Ini huruf K. K untuk Kucing."
       },
       {
         tipe: "blending",
-        potongan: ["m", "a", "t", "a"],
-        bunyiPotongan: ["mmm", "aaa", "t", "aaa"],
-        hasil: "mata",
-        gambar: "👁️",
-        kataContoh: "mata cerah",
-        audioHasil: "ma, ta, jadi mata!"
+        potongan: ["K", "A"],
+        bunyiPotongan: ["K", "A"],
+        hasil: "KA",
+        gambar: "👣",
+        kataContoh: "KAKI",
+        audioHasil: "K, A, dibaca KA! Contohnya KAKI."
       },
       {
         tipe: "blending",
-        potongan: ["p", "i", "t", "a"],
-        bunyiPotongan: ["p", "iii", "t", "aaa"],
-        hasil: "pita",
-        gambar: "🎀",
-        kataContoh: "pita merah",
-        audioHasil: "pi, ta, jadi pita!"
+        potongan: ["K", "I"],
+        bunyiPotongan: ["K", "I"],
+        hasil: "KI",
+        gambar: "🥝",
+        kataContoh: "KIWI",
+        audioHasil: "K, I, dibaca KI! Contohnya KIWI."
       },
       {
-        tipe: "segmenting",
-        gambar: "👁️",
-        kata: "mata",
-        sukuKata: ["ma", "ta"],
-        hurufBunyi: ["m", "a", "t", "a"]
+        tipe: "blending",
+        potongan: ["K", "U"],
+        bunyiPotongan: ["K", "U"],
+        hasil: "KU",
+        gambar: "🐎",
+        kataContoh: "KUDA",
+        audioHasil: "K, U, dibaca KU! Contohnya KUDA."
       },
-      { tipe: "tulis", huruf: "t", panduan: "Tarik garis tegak ke bawah, lalu beri garis silang kecil di atas." },
-      { tipe: "tebak", soal: "Bunyi awal dari gambar 🤠 'topi' adalah...", pilihan: ["t", "p", "d"], jawaban: 0 }
+      { tipe: "tulis", huruf: "K", panduan: "Garis tegak, lalu tarik dua garis miring dari kanan atas dan bawah." },
+      { tipe: "tebak", soal: "Huruf K bertemu U dibaca...", pilihan: ["KA", "KI", "KU"], jawaban: 2 }
     ]
   },
   {
     hari: 11,
-    judul: "Bunyi 'k' & Poster Cerita Koko Katak",
-    kategori: "Tahap 2 • Jenjang 2–3",
-    deskripsi: "Mengenal bunyi 'k' lewat kata kaki, koki, buku & cerita Koko Si Katak.",
-    icon: "🐸",
+    judul: "Huruf L & Suku Kata LA, LI, LU",
+    kategori: "Suku Kata",
+    deskripsi: "Belajar huruf L dan suku kata LA, LI, LU.",
+    icon: "🍋",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "k",
-        kapital: "K",
-        bunyi: "k",
-        gambar: "🐸",
-        kata: "katak",
-        gerakan: "Lompat kecil seperti katak sambil berbunyi 'k, k, k!'",
-        tips: "Bunyikan 'k' singkat dari pangkal lidah, jangan disebut 'ka'.",
-        audioFile: "./audio/k.mp3",
-        audioText: "Bunyi huruf ini adalah k pendek. Katak!"
+        tipe: "suara-gambar",
+        huruf: "L",
+        kapital: "l",
+        bunyi: "L",
+        gambar: "🍋",
+        kata: "Lemon",
+        tips: "Huruf L sangat mudah: garis turun lalu belok ke kanan.",
+        audioText: "Ini huruf L. L untuk Lemon."
       },
       {
         tipe: "blending",
-        potongan: ["k", "a", "k", "i"],
-        bunyiPotongan: ["k", "aaa", "k", "iii"],
-        hasil: "kaki",
-        gambar: "👣",
-        kataContoh: "kaki kuat",
-        audioHasil: "ka, ki, jadi kaki!"
+        potongan: ["L", "A"],
+        bunyiPotongan: ["L", "A"],
+        hasil: "LA",
+        gambar: "🎃",
+        kataContoh: "LABU",
+        audioHasil: "L, A, dibaca LA! Contohnya LABU."
       },
       {
         tipe: "blending",
-        potongan: ["k", "o", "k", "i"],
-        bunyiPotongan: ["k", "ooo", "k", "iii"],
-        hasil: "koki",
-        gambar: "👨‍🍳",
-        kataContoh: "koki hebat",
-        audioHasil: "ko, ki, jadi koki!"
+        potongan: ["L", "I"],
+        bunyiPotongan: ["L", "I"],
+        hasil: "LI",
+        gambar: "🕯️",
+        kataContoh: "LILIN",
+        audioHasil: "L, I, dibaca LI! Contohnya LILIN."
       },
       {
         tipe: "blending",
-        potongan: ["b", "u", "k", "u"],
-        bunyiPotongan: ["b", "uuu", "k", "uuu"],
-        hasil: "buku",
-        gambar: "📚",
-        kataContoh: "buku cerita",
-        audioHasil: "bu, ku, jadi buku!"
+        potongan: ["L", "U"],
+        bunyiPotongan: ["L", "U"],
+        hasil: "LU",
+        gambar: "😄",
+        kataContoh: "LUCU",
+        audioHasil: "L, U, dibaca LU! Contohnya LUCU."
       },
-      {
-        tipe: "cerita_mini",
-        judul: "Koko Si Katak & Kiki",
-        hurufFokus: "k",
-        gambar: "🐸",
-        kalimat: "Koko dan Kiki suka kuda.",
-        pertanyaanOrtu: "Hewan apa saja yang berbunyi awal 'k' di cerita tadi? (katak, kelinci, kuda!)",
-        tipsOrtu: "Ajak anak menirukan lompatan Koko si katak atau Kiki si kelinci agar belajar makin seru."
-      },
-      { tipe: "tulis", huruf: "k", panduan: "Garis tegak panjang, lalu dua garis miring kecil di bawah kanan." }
+      { tipe: "tulis", huruf: "L", panduan: "Tarik garis tegak ke bawah, lalu belok lurus ke kanan." },
+      { tipe: "tebak", soal: "Kata 🕯️ LILIN dimulai dengan suku kata...", pilihan: ["LA", "LI", "LU"], jawaban: 1 }
     ]
   },
   {
     hari: 12,
-    judul: "Bunyi 'g' & Kata gigi, tiga, pagi",
-    kategori: "Tahap 2 • Jenjang 1–3",
-    deskripsi: "Mengenal bunyi tenggorokan 'g' dan berburu kartu suku kata.",
-    icon: "🦷",
+    judul: "Huruf M & Suku Kata MA, MI, MU",
+    kategori: "Suku Kata",
+    deskripsi: "Belajar huruf M dan suku kata MA, MI, MU.",
+    icon: "👁️",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "g",
-        kapital: "G",
-        bunyi: "g",
-        gambar: "🐘",
-        kata: "gajah",
-        gerakan: "Pegang leher saat berbunyi 'g, g, g' untuk merasakan getarannya!",
-        tips: "Ajak anak merasakan getaran lembut di leher saat berbunyi 'g'.",
-        audioFile: "./audio/g.mp3",
-        audioText: "Bunyi huruf ini adalah g pendek. Gajah!"
+        tipe: "suara-gambar",
+        huruf: "M",
+        kapital: "m",
+        bunyi: "M",
+        gambar: "👁️",
+        kata: "Mata",
+        tips: "Huruf M punya dua puncak seperti dua gunung.",
+        audioText: "Ini huruf M. M untuk Mata."
       },
       {
         tipe: "blending",
-        potongan: ["g", "i", "g", "i"],
-        bunyiPotongan: ["g", "iii", "g", "iii"],
-        hasil: "gigi",
-        gambar: "🦷",
-        kataContoh: "sikat gigi",
-        audioHasil: "gi, gi, jadi gigi!"
+        potongan: ["M", "A"],
+        bunyiPotongan: ["M", "A"],
+        hasil: "MA",
+        gambar: "👁️",
+        kataContoh: "MATA",
+        audioHasil: "M, A, dibaca MA! Contohnya MATA."
       },
       {
         tipe: "blending",
-        potongan: ["t", "i", "g", "a"],
-        bunyiPotongan: ["t", "iii", "g", "aaa"],
-        hasil: "tiga",
-        gambar: "3️⃣",
-        kataContoh: "angka tiga",
-        audioHasil: "ti, ga, jadi tiga!"
+        potongan: ["M", "I"],
+        bunyiPotongan: ["M", "I"],
+        hasil: "MI",
+        gambar: "🥛",
+        kataContoh: "MINUM",
+        audioHasil: "M, I, dibaca MI! Contohnya MINUM."
       },
       {
-        tipe: "susun_suku",
-        gambar: "🌅",
-        kata: "pagi",
-        target: ["pa", "gi"],
-        pilihan: ["gi", "ku", "pa", "ma"]
+        tipe: "blending",
+        potongan: ["M", "U"],
+        bunyiPotongan: ["M", "U"],
+        hasil: "MU",
+        gambar: "👄",
+        kataContoh: "MULUT",
+        audioHasil: "M, U, dibaca MU! Contohnya MULUT."
       },
-      { tipe: "tulis", huruf: "g", panduan: "Buat lingkaran kecil, lalu garis turun melengkung ke kiri di bawah." },
-      { tipe: "tebak", soal: "Gambar 🦷 dibaca...", pilihan: ["pagi", "gigi", "tiga"], jawaban: 1 }
+      { tipe: "tulis", huruf: "M", panduan: "Tarik garis naik, miring turun, miring naik, lalu turun lagi." },
+      { tipe: "tebak", soal: "MA bertemu TA dibaca...", pilihan: ["👩 MAMA", "👁️ MATA", "🍯 MADU"], jawaban: 1 }
     ]
   },
   {
     hari: 13,
-    judul: "Bunyi 'y' & 'z' (kayu, yoyo, zebra)",
-    kategori: "Tahap 2 • Konsonan",
-    deskripsi: "Melengkapi konsonan Tahap 2 (y dan z) beserta latihan deteksi bunyi.",
-    icon: "🦓",
+    judul: "Huruf N & Suku Kata NA, NI, NU",
+    kategori: "Suku Kata",
+    deskripsi: "Belajar huruf N dan suku kata NA, NI, NU.",
+    icon: "🍍",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "y",
-        kapital: "Y",
-        bunyi: "y",
-        gambar: "🪀",
-        kata: "yoyo",
-        gerakan: "Gerakkan tangan naik-turun seperti main yoyo: 'y, y, y!'",
-        tips: "Ucapkan bunyi 'y' pendek tanpa 'ye' panjang.",
-        audioFile: "./audio/y.mp3",
-        audioText: "Bunyi huruf ini adalah y lembut. Yoyo!"
-      },
-      {
-        tipe: "fonem",
-        huruf: "z",
-        kapital: "Z",
-        bunyi: "zzz",
-        gambar: "🦓",
-        kata: "zebra",
-        gerakan: "Kepakkan tangan seperti lebah terbang sambil berdengung 'zzzzz!'",
-        tips: "Bantu anak merasakan getaran tenggorokan saat berbunyi 'zzz'.",
-        audioFile: "./audio/z.mp3",
-        audioText: "Bunyi huruf ini adalah zzz. Zebra!"
+        tipe: "suara-gambar",
+        huruf: "N",
+        kapital: "n",
+        bunyi: "N",
+        gambar: "🍍",
+        kata: "Nanas",
+        tips: "Huruf N punya dua tiang yang dihubungkan garis miring.",
+        audioText: "Ini huruf N. N untuk Nanas."
       },
       {
         tipe: "blending",
-        potongan: ["k", "a", "y", "u"],
-        bunyiPotongan: ["k", "aaa", "y", "uuu"],
-        hasil: "kayu",
-        gambar: "🪵",
-        kataContoh: "meja kayu",
-        audioHasil: "ka, yu, jadi kayu!"
+        potongan: ["N", "A"],
+        bunyiPotongan: ["N", "A"],
+        hasil: "NA",
+        gambar: "🍚",
+        kataContoh: "NASI",
+        audioHasil: "N, A, dibaca NA! Contohnya NASI."
       },
       {
         tipe: "blending",
-        potongan: ["a", "y", "a", "h"],
-        bunyiPotongan: ["aaa", "y", "aaa", "hhh"],
-        hasil: "ayah",
-        gambar: "👨",
-        kataContoh: "ayah hebat",
-        audioHasil: "a, yah, jadi ayah!"
+        potongan: ["N", "I"],
+        bunyiPotongan: ["N", "I"],
+        hasil: "NI",
+        gambar: "🐟",
+        kataContoh: "NILA",
+        audioHasil: "N, I, dibaca NI! Contohnya NILA."
       },
       {
-        tipe: "deteksi_bunyi",
-        hurufTarget: "z",
-        bunyiTarget: "zzz",
-        kata: "zebra",
-        gambar: "🦓",
-        adaBunyi: true,
-        penjelasan: "Betul! Kata 'zebra' diawali bunyi dengung 'zzz'."
+        tipe: "blending",
+        potongan: ["N", "U"],
+        bunyiPotongan: ["N", "U"],
+        hasil: "NU",
+        gambar: "🏝️",
+        kataContoh: "NUSA",
+        audioHasil: "N, U, dibaca NU! Contohnya NUSA."
       },
-      { tipe: "tulis", huruf: "y", panduan: "Buat lengkungan seperti u, lalu garis turun melengkung ke kiri." }
+      { tipe: "tulis", huruf: "N", panduan: "Tarik garis naik, miring turun ke kanan, lalu naik lagi ke atas." },
+      { tipe: "tebak", soal: "NA bertemu SI dibaca...", pilihan: ["🍚 NASI", "👧 NANI", "🐉 NAGA"], jawaban: 0 }
     ]
   },
   {
     hari: 14,
-    judul: "Evaluasi Minggu 2 (d,n,t,k,g,y,z)",
-    kategori: "Review Minggu 2",
-    deskripsi: "Latihan blending, segmenting, susun suku kata, dan membaca cerita bersama.",
+    judul: "Evaluasi Minggu 2: Kata 2 Suku Kata",
+    kategori: "Review & Tantangan",
+    deskripsi: "Merangkai kata-kata dari Minggu 2: KA-KI, MA-TA, NA-SI.",
     icon: "🌟",
     aktivitas: [
       {
         tipe: "blending",
-        potongan: ["k", "u", "d", "a"],
-        bunyiPotongan: ["k", "uuu", "d", "aaa"],
-        hasil: "kuda",
-        gambar: "🐎",
-        kataContoh: "kuda kuat",
-        audioHasil: "ku, da, jadi kuda!"
-      },
-      {
-        tipe: "segmenting",
-        gambar: "📚",
-        kata: "buku",
-        sukuKata: ["bu", "ku"],
-        hurufBunyi: ["b", "u", "k", "u"]
-      },
-      {
-        tipe: "susun_suku",
-        gambar: "🐎",
-        kata: "kuda",
-        target: ["ku", "da"],
-        pilihan: ["da", "gi", "ku", "ta"]
-      },
-      {
-        tipe: "cerita_mini",
-        judul: "Buku Baru Budi",
-        hurufFokus: "k",
-        gambar: "📚",
-        kalimat: "Budi bawa buku pagi ini.",
-        pertanyaanOrtu: "Apa yang dibawa Budi? Buku kesukaanmu tentang apa?",
-        tipsOrtu: "Biarkan anak mengetuk setiap kata untuk mendengar bunyinya satu per satu."
-      },
-      { tipe: "tulis", huruf: "buku", panduan: "Tulis kata 'buku' dengan huruf kecil." }
-    ]
-  },
-
-  // =========================================================================
-  // MINGGU 3 (HARI 15–21): Konsonan Tahap 3 (f, v, j, c) & Tahap 4 Awal (s, l, r)
-  // Jenjang Kata 3 (Terbuka Campuran) & Transisi Jenjang 4a (1 Suku Tertutup)
-  // =========================================================================
-  {
-    hari: 15,
-    judul: "Bunyi 'f' & 'v' (foto, vas)",
-    kategori: "Tahap 3 • Konsonan",
-    deskripsi: "Mengenal bunyi hembusan bibir-gigi f dan v serta asesmen tes telinga.",
-    icon: "📷",
-    aktivitas: [
-      {
-        tipe: "fonem",
-        huruf: "f",
-        kapital: "F",
-        bunyi: "fff",
-        gambar: "📷",
-        kata: "foto",
-        gerakan: "Tempelkan gigi atas ke bibir bawah lalu tiup lembut: 'fffff!'",
-        tips: "Bunyi 'f' berupa hembusan udara halus di antara gigi atas dan bibir bawah.",
-        audioFile: "./audio/f.mp3",
-        audioText: "Bunyi huruf ini adalah fff. Foto!"
-      },
-      {
-        tipe: "fonem",
-        huruf: "v",
-        kapital: "V",
-        bunyi: "vvv",
-        gambar: "🏺",
-        kata: "vas",
-        gerakan: "Pegang setir mobil pura-pura sambil berbunyi 'vvvvv!'",
-        tips: "Posisi bibir mirip 'f', dengan getaran lembut.",
-        audioFile: "./audio/v.mp3",
-        audioText: "Bunyi huruf ini adalah vvv. Vas!"
+        potongan: ["KA", "KI"],
+        bunyiPotongan: ["KA", "KI"],
+        hasil: "KAKI",
+        gambar: "👣",
+        kataContoh: "KAKI SAYA",
+        audioHasil: "KA, KI, dibaca KAKI! Contohnya KAKI SAYA."
       },
       {
         tipe: "blending",
-        potongan: ["f", "o", "t", "o"],
-        bunyiPotongan: ["fff", "ooo", "t", "ooo"],
-        hasil: "foto",
-        gambar: "📷",
-        kataContoh: "foto keluarga",
-        audioHasil: "fo, to, jadi foto!"
+        potongan: ["MA", "TA"],
+        bunyiPotongan: ["MA", "TA"],
+        hasil: "MATA",
+        gambar: "👁️",
+        kataContoh: "MATA SAYA",
+        audioHasil: "MA, TA, dibaca MATA! Contohnya MATA SAYA."
       },
       {
-        tipe: "deteksi_bunyi",
-        hurufTarget: "f",
-        bunyiTarget: "fff",
-        kata: "foto",
-        gambar: "📷",
-        adaBunyi: true,
-        penjelasan: "Benar! Kata 'foto' diawali bunyi 'fff'."
+        tipe: "blending",
+        potongan: ["NA", "SI"],
+        bunyiPotongan: ["NA", "SI"],
+        hasil: "NASI",
+        gambar: "🍚",
+        kataContoh: "MAKAN NASI",
+        audioHasil: "NA, SI, dibaca NASI! Contohnya MAKAN NASI."
       },
-      { tipe: "tulis", huruf: "f", panduan: "Buat lengkungan kail dari atas ke bawah, lalu garis datar kecil di tengah." },
-      { tipe: "tebak", soal: "Benda 📷 'foto' diawali bunyi...", pilihan: ["fff", "mmm", "zzz"], jawaban: 0 }
+      { tipe: "tulis", huruf: "MATA", panduan: "Tulis kata MATA dengan rapi." },
+      { tipe: "tebak", soal: "Manakah tulisan kata 🍚 NASI yang benar?", pilihan: ["NASI", "NISA", "SANI"], jawaban: 0 }
+    ]
+  },
+
+  // ==========================================================
+  // MINGGU 3: Konsonan Akhir (P, R, S, T, W, Y) & Kalimat Pendek
+  // ==========================================================
+  {
+    hari: 15,
+    judul: "Huruf P & Suku Kata PA, PI, PU",
+    kategori: "Suku Kata",
+    deskripsi: "Belajar huruf P dan suku kata PA, PI, PU.",
+    icon: "🍌",
+    aktivitas: [
+      {
+        tipe: "suara-gambar",
+        huruf: "P",
+        kapital: "p",
+        bunyi: "P",
+        gambar: "🍌",
+        kata: "Pisang",
+        tips: "Huruf P seperti bendera dengan satu perut bulat di atas.",
+        audioText: "Ini huruf P. P untuk Pisang."
+      },
+      {
+        tipe: "blending",
+        potongan: ["P", "A"],
+        bunyiPotongan: ["P", "A"],
+        hasil: "PA",
+        gambar: "🌾",
+        kataContoh: "PADI",
+        audioHasil: "P, A, dibaca PA! Contohnya PADI."
+      },
+      {
+        tipe: "blending",
+        potongan: ["P", "I"],
+        bunyiPotongan: ["P", "I"],
+        hasil: "PI",
+        gambar: "🎀",
+        kataContoh: "PITA",
+        audioHasil: "P, I, dibaca PI! Contohnya PITA."
+      },
+      {
+        tipe: "blending",
+        potongan: ["P", "U"],
+        bunyiPotongan: ["P", "U"],
+        hasil: "PU",
+        gambar: "🏝️",
+        kataContoh: "PULAU",
+        audioHasil: "P, U, dibaca PU! Contohnya PULAU."
+      },
+      { tipe: "tulis", huruf: "P", panduan: "Garis tegak, lalu beri kepala melengkung di bagian atas kanan." },
+      { tipe: "tebak", soal: "Benda 🎀 PITA diawali suku kata...", pilihan: ["PA", "PI", "PU"], jawaban: 1 }
     ]
   },
   {
     hari: 16,
-    judul: "Bunyi 'j' & Kata meja, baju, jam",
-    kategori: "Tahap 3 • Jenjang 3",
-    deskripsi: "Mengenal bunyi 'j' dan menyusun suku kata benda di sekitar rumah.",
-    icon: "🪑",
+    judul: "Huruf R & Suku Kata RA, RI, RU",
+    kategori: "Suku Kata",
+    deskripsi: "Belajar huruf R dan suku kata RA, RI, RU.",
+    icon: "🏠",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "j",
-        kapital: "J",
-        bunyi: "j",
-        gambar: "⏰",
-        kata: "jam",
-        gerakan: "Goyangkan tubuh seperti agar-agar (jeli) sambil berbunyi 'j, j, j!'",
-        tips: "Ucapkan bunyi 'j' singkat dan tegas, bukan 'je'.",
-        audioFile: "./audio/j.mp3",
-        audioText: "Bunyi huruf ini adalah j pendek. Jam!"
+        tipe: "suara-gambar",
+        huruf: "R",
+        kapital: "r",
+        bunyi: "R",
+        gambar: "🏠",
+        kata: "Rumah",
+        tips: "Huruf R mirip huruf P yang diberi satu kaki miring ke kanan bawah.",
+        audioText: "Ini huruf R. R untuk Rumah."
       },
       {
         tipe: "blending",
-        potongan: ["m", "e", "j", "a"],
-        bunyiPotongan: ["mmm", "eee", "j", "aaa"],
-        hasil: "meja",
-        gambar: "🪑",
-        kataContoh: "meja belajar",
-        audioHasil: "me, ja, jadi meja!"
+        potongan: ["R", "A"],
+        bunyiPotongan: ["R", "A"],
+        hasil: "RA",
+        gambar: "👑",
+        kataContoh: "RAJA",
+        audioHasil: "R, A, dibaca RA! Contohnya RAJA."
       },
       {
         tipe: "blending",
-        potongan: ["b", "a", "j", "u"],
-        bunyiPotongan: ["b", "aaa", "j", "uuu"],
-        hasil: "baju",
-        gambar: "👕",
-        kataContoh: "baju baru",
-        audioHasil: "ba, ju, jadi baju!"
+        potongan: ["R", "O"],
+        bunyiPotongan: ["R", "O"],
+        hasil: "RO",
+        gambar: "🍞",
+        kataContoh: "ROTI",
+        audioHasil: "R, O, dibaca RO! Contohnya ROTI."
       },
       {
-        tipe: "susun_suku",
-        gambar: "🪑",
-        kata: "meja",
-        target: ["me", "ja"],
-        pilihan: ["ja", "bu", "me", "ka"]
+        tipe: "blending",
+        potongan: ["R", "U"],
+        bunyiPotongan: ["R", "U"],
+        hasil: "RU",
+        gambar: "🦌",
+        kataContoh: "RUSA",
+        audioHasil: "R, U, dibaca RU! Contohnya RUSA."
       },
-      { tipe: "tulis", huruf: "j", panduan: "Garis turun melengkung ke kiri bawah seperti kail, lalu beri titik di atas." },
-      { tipe: "tebak", soal: "Gambar 👕 dibaca...", pilihan: ["baju", "meja", "foto"], jawaban: 0 }
+      { tipe: "tulis", huruf: "R", panduan: "Buat huruf P, lalu beri kaki miring ke kanan bawah." },
+      { tipe: "tebak", soal: "RO ditambah TI dibaca...", pilihan: ["🦌 RUSA", "🍞 ROTI", "🏠 RUMAH"], jawaban: 1 }
     ]
   },
   {
     hari: 17,
-    judul: "Bunyi 'c' & Berburu Kata baca, cuci",
-    kategori: "Tahap 3 • Jenjang 3",
-    deskripsi: "Mengenal bunyi 'c', permainan mencari suku kata 'baca', dan segmenting.",
-    icon: "📖",
+    judul: "Huruf S & Suku Kata SA, SI, SU",
+    kategori: "Suku Kata",
+    deskripsi: "Belajar huruf S dan suku kata SA, SI, SU.",
+    icon: "🐮",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "c",
-        kapital: "C",
-        bunyi: "c",
-        gambar: "🌶️",
-        kata: "cabe",
-        gerakan: "Tekuk tubuh membentuk huruf 'c' (senam huruf) sambil berbunyi 'c, c, c!'",
-        tips: "Bunyi 'c' lembut dan singkat, jangan dieja 'ce'.",
-        audioFile: "./audio/c.mp3",
-        audioText: "Bunyi huruf ini adalah c pendek. Cabe!"
+        tipe: "suara-gambar",
+        huruf: "S",
+        kapital: "s",
+        bunyi: "S",
+        gambar: "🐮",
+        kata: "Sapi",
+        tips: "Huruf S meliuk seperti jalan berkelok atau ular.",
+        audioText: "Ini huruf S. S untuk Sapi."
       },
       {
         tipe: "blending",
-        potongan: ["b", "a", "c", "a"],
-        bunyiPotongan: ["b", "aaa", "c", "aaa"],
-        hasil: "baca",
-        gambar: "📖",
-        kataContoh: "baca buku",
-        audioHasil: "ba, ca, jadi baca!"
+        potongan: ["S", "A"],
+        bunyiPotongan: ["S", "A"],
+        hasil: "SA",
+        gambar: "🐮",
+        kataContoh: "SAPI",
+        audioHasil: "S, A, dibaca SA! Contohnya SAPI."
       },
       {
-        tipe: "susun_suku",
-        gambar: "📖",
-        kata: "baca",
-        target: ["ba", "ca"],
-        pilihan: ["ca", "bi", "ba", "ku"]
+        tipe: "blending",
+        potongan: ["S", "I"],
+        bunyiPotongan: ["S", "I"],
+        hasil: "SI",
+        gambar: "🦁",
+        kataContoh: "SINGA",
+        audioHasil: "S, I, dibaca SI! Contohnya SINGA."
       },
       {
-        tipe: "segmenting",
-        gambar: "🧼",
-        kata: "cuci",
-        sukuKata: ["cu", "ci"],
-        hurufBunyi: ["c", "u", "c", "i"]
+        tipe: "blending",
+        potongan: ["S", "U"],
+        bunyiPotongan: ["S", "U"],
+        hasil: "SU",
+        gambar: "🥛",
+        kataContoh: "SUSU",
+        audioHasil: "S, U, dibaca SU! Contohnya SUSU."
       },
-      { tipe: "tulis", huruf: "c", panduan: "Buat lengkungan setengah lingkaran terbuka ke kanan." },
-      { tipe: "tebak", soal: "Bunyi 'ba' digabung 'ca' menjadi...", pilihan: ["kaca", "baca", "cuci"], jawaban: 1 }
+      { tipe: "tulis", huruf: "S", panduan: "Buat lekukan meliuk seperti ular dari atas ke bawah." },
+      { tipe: "tebak", soal: "SU ditambah SU dibaca...", pilihan: ["🐮 SAPI", "🥛 SUSU", "🍲 SOTO"], jawaban: 1 }
     ]
   },
   {
     hari: 18,
-    judul: "Bunyi 'sss' (s) & Kata susu, dasi, sapi",
-    kategori: "Tahap 4 • Jenjang 1–3",
-    deskripsi: "Mengenal bunyi desis 'sss' yang panjang dan merangkainya dengan vokal.",
-    icon: "🥛",
+    judul: "Huruf T & Suku Kata TA, TI, TO",
+    kategori: "Suku Kata",
+    deskripsi: "Belajar huruf T dan suku kata TA, TI, TO.",
+    icon: "🥚",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "s",
-        kapital: "S",
-        bunyi: "sss",
-        gambar: "🐮",
-        kata: "sapi",
-        gerakan: "Gerakkan tangan meliuk seperti ular sambil mendesis 'sssss!'",
-        tips: "Jangan dieja 'es'! Ucapkan bunyi desis 'sss' saja supaya mudah di-blending (sss+uuu = su).",
-        audioFile: "./audio/s.mp3",
-        audioText: "Bunyi huruf ini adalah sss. Sss, sapi!"
+        tipe: "suara-gambar",
+        huruf: "T",
+        kapital: "t",
+        bunyi: "T",
+        gambar: "🥚",
+        kata: "Telur",
+        tips: "Huruf T seperti payung datar di atas satu tiang lurus.",
+        audioText: "Ini huruf T. T untuk Telur."
       },
       {
         tipe: "blending",
-        potongan: ["s", "u", "s", "u"],
-        bunyiPotongan: ["sss", "uuu", "sss", "uuu"],
-        hasil: "susu",
-        gambar: "🥛",
-        kataContoh: "susu segar",
-        audioHasil: "su, su, jadi susu!"
+        potongan: ["T", "A"],
+        bunyiPotongan: ["T", "A"],
+        hasil: "TA",
+        gambar: "🪢",
+        kataContoh: "TALI",
+        audioHasil: "T, A, dibaca TA! Contohnya TALI."
       },
       {
         tipe: "blending",
-        potongan: ["d", "a", "s", "i"],
-        bunyiPotongan: ["d", "aaa", "sss", "iii"],
-        hasil: "dasi",
-        gambar: "👔",
-        kataContoh: "dasi sekolah",
-        audioHasil: "da, si, jadi dasi!"
+        potongan: ["T", "I"],
+        bunyiPotongan: ["T", "I"],
+        hasil: "TI",
+        gambar: "3️⃣",
+        kataContoh: "TIGA",
+        audioHasil: "T, I, dibaca TI! Contohnya TIGA."
       },
       {
-        tipe: "deteksi_bunyi",
-        hurufTarget: "s",
-        bunyiTarget: "sss",
-        kata: "buku",
-        gambar: "📚",
-        adaBunyi: false,
-        penjelasan: "Benar! Kata 'buku' tidak memiliki bunyi desis 'sss'."
+        tipe: "blending",
+        potongan: ["T", "O"],
+        bunyiPotongan: ["T", "O"],
+        hasil: "TO",
+        gambar: "🤠",
+        kataContoh: "TOPI",
+        audioHasil: "T, O, dibaca TO! Contohnya TOPI."
       },
-      { tipe: "tulis", huruf: "s", panduan: "Buat lekukan meliuk seperti badan ular dari atas ke bawah." },
-      { tipe: "tebak", soal: "Bunyi awal dari kata 🥛 'susu' adalah...", pilihan: ["mmm", "sss", "fff"], jawaban: 1 }
+      { tipe: "tulis", huruf: "T", panduan: "Garis mendatar di atas, lalu garis tegak ke bawah dari tengahnya." },
+      { tipe: "tebak", soal: "TO ditambah PI dibaca...", pilihan: ["🤠 TOPI", "🪢 TALI", "3️⃣ TIGA"], jawaban: 0 }
     ]
   },
   {
     hari: 19,
-    judul: "Bunyi 'lll' (l) & Kata lele, bola, lima",
-    kategori: "Tahap 4 • Jenjang 1–3",
-    deskripsi: "Mengenal bunyi 'lll', segmenting, dan menyusun suku kata.",
-    icon: "⚽",
+    judul: "Huruf W & Suku Kata WA, WI, WU",
+    kategori: "Suku Kata",
+    deskripsi: "Belajar huruf W dan suku kata WA, WI, WU.",
+    icon: "🥕",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "l",
-        kapital: "L",
-        bunyi: "lll",
-        gambar: "🍋",
-        kata: "lemon",
-        gerakan: "Gaya menjilat es krim sambil melafalkan 'lllll!'",
-        tips: "Angkat ujung lidah ke belakang gigi atas dan panjangkan 'lll', bukan 'el'.",
-        audioFile: "./audio/l.mp3",
-        audioText: "Bunyi huruf ini adalah lll. Lll, lemon!"
+        tipe: "suara-gambar",
+        huruf: "W",
+        kapital: "w",
+        bunyi: "W",
+        gambar: "🥕",
+        kata: "Wortel",
+        tips: "Huruf W bentuknya seperti huruf M yang dibalik.",
+        audioText: "Ini huruf W. W untuk Wortel."
       },
       {
         tipe: "blending",
-        potongan: ["l", "e", "l", "e"],
-        bunyiPotongan: ["lll", "eee", "lll", "eee"],
-        hasil: "lele",
-        gambar: "🐟",
-        kataContoh: "ikan lele",
-        audioHasil: "le, le, jadi lele!"
+        potongan: ["W", "A"],
+        bunyiPotongan: ["W", "A"],
+        hasil: "WA",
+        gambar: "👩",
+        kataContoh: "WANITA",
+        audioHasil: "W, A, dibaca WA! Contohnya WANITA."
       },
       {
         tipe: "blending",
-        potongan: ["b", "o", "l", "a"],
-        bunyiPotongan: ["b", "ooo", "lll", "aaa"],
-        hasil: "bola",
-        gambar: "⚽",
-        kataContoh: "main bola",
-        audioHasil: "bo, la, jadi bola!"
+        potongan: ["W", "I"],
+        bunyiPotongan: ["W", "I"],
+        hasil: "WI",
+        gambar: "👧",
+        kataContoh: "WIDYA",
+        audioHasil: "W, I, dibaca WI! Contohnya WIDYA."
       },
       {
-        tipe: "segmenting",
-        gambar: "⚽",
-        kata: "bola",
-        sukuKata: ["bo", "la"],
-        hurufBunyi: ["b", "o", "l", "a"]
+        tipe: "blending",
+        potongan: ["W", "O"],
+        bunyiPotongan: ["W", "O"],
+        hasil: "WO",
+        gambar: "🥕",
+        kataContoh: "WORTEL",
+        audioHasil: "W, O, dibaca WO! Contohnya WORTEL."
       },
-      {
-        tipe: "susun_suku",
-        gambar: "5️⃣",
-        kata: "lima",
-        target: ["li", "ma"],
-        pilihan: ["ma", "bo", "li", "sa"]
-      },
-      { tipe: "tulis", huruf: "l", panduan: "Tarik satu garis lurus panjang dari atas ke bawah." }
+      { tipe: "tulis", huruf: "W", panduan: "Tarik garis turun, naik, turun, lalu naik seperti M terbalik." },
+      { tipe: "tebak", soal: "Sayuran berwarna oranye adalah...", pilihan: ["🥕 WORTEL", "🍉 SEMANGKA", "🍍 NANAS"], jawaban: 0 }
     ]
   },
   {
     hari: 20,
-    judul: "Bunyi 'rrr' (r) & Cerita Roti Susu",
-    kategori: "Tahap 4 • Jenjang 3",
-    deskripsi: "Mengenal bunyi getar 'rrr' dan membaca cerita pendek bergambar.",
-    icon: "🍞",
+    judul: "Huruf Y & Suku Kata YA, YI, YU",
+    kategori: "Suku Kata",
+    deskripsi: "Belajar huruf Y dan suku kata YA, YI, YU.",
+    icon: "🍦",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "r",
-        kapital: "R",
-        bunyi: "rrr",
-        gambar: "🏠",
-        kata: "rumah",
-        gerakan: "Pegang setang motor pura-pura sambil menggetarkan lidah 'rrrrr!'",
-        tips: "Ucapkan getaran 'rrr' tanpa awalan 'er'. Bila anak belum lancar getar, tetap beri pujian!",
-        audioFile: "./audio/r.mp3",
-        audioText: "Bunyi huruf ini adalah rrr. Rrr, rumah!"
+        tipe: "suara-gambar",
+        huruf: "Y",
+        kapital: "y",
+        bunyi: "Y",
+        gambar: "🍦",
+        kata: "Yoghurt",
+        tips: "Huruf Y seperti ketapel atau ranting pohon bercabang dua.",
+        audioText: "Ini huruf Y. Y untuk Yoghurt."
       },
       {
         tipe: "blending",
-        potongan: ["r", "o", "t", "i"],
-        bunyiPotongan: ["rrr", "ooo", "t", "iii"],
-        hasil: "roti",
-        gambar: "🍞",
-        kataContoh: "roti tawar",
-        audioHasil: "ro, ti, jadi roti!"
+        potongan: ["Y", "A"],
+        bunyiPotongan: ["Y", "A"],
+        hasil: "YA",
+        gambar: "🙋",
+        kataContoh: "SAYA",
+        audioHasil: "Y, A, dibaca YA! Contohnya SAYA."
       },
       {
         tipe: "blending",
-        potongan: ["l", "a", "r", "i"],
-        bunyiPotongan: ["lll", "aaa", "rrr", "iii"],
-        hasil: "lari",
-        gambar: "🏃",
-        kataContoh: "lari pagi",
-        audioHasil: "la, ri, jadi lari!"
+        potongan: ["Y", "O"],
+        bunyiPotongan: ["Y", "O"],
+        hasil: "YO",
+        gambar: "🪀",
+        kataContoh: "YOYO",
+        audioHasil: "Y, O, dibaca YO! Contohnya YOYO."
       },
       {
-        tipe: "cerita_mini",
-        judul: "Sarapan Pagi",
-        hurufFokus: "r",
-        gambar: "🍞",
-        kalimat: "{NAMA} suka roti dan susu.",
-        pertanyaanOrtu: "Menu sarapan kesukaanmu apa? Coba tunjuk kata 'roti' dan 'susu'!",
-        tipsOrtu: "Gunakan tombol 'Baca & Tunjuk Kata' lalu ajak anak menirukan sambil menunjuk layar."
+        tipe: "blending",
+        potongan: ["Y", "U"],
+        bunyiPotongan: ["Y", "U"],
+        hasil: "YU",
+        gambar: "🪵",
+        kataContoh: "KAYU",
+        audioHasil: "Y, U, dibaca YU! Contohnya KAYU."
       },
-      { tipe: "tulis", huruf: "r", panduan: "Garis pendek turun, lalu beri lengkungan kecil ke kanan atas." },
-      { tipe: "tebak", soal: "Kata 🍞 'roti' diawali bunyi...", pilihan: ["lll", "rrr", "sss"], jawaban: 1 }
+      { tipe: "tulis", huruf: "Y", panduan: "Dua garis miring bertemu di tengah, lalu tarik garis tegak ke bawah." },
+      { tipe: "tebak", soal: "SA ditambah YA dibaca...", pilihan: ["🙋 SAYA", "🪀 YOYO", "🪵 KAYU"], jawaban: 0 }
     ]
   },
   {
     hari: 21,
-    judul: "Suku Tertutup 1 Suku (gas, ban, bom, teh)",
-    kategori: "Jenjang 4a • KVK",
-    deskripsi: "Evaluasi Minggu 3 & mulai Jenjang 4a: kata tertutup 1 suku kata.",
-    icon: "🛞",
+    judul: "Evaluasi Minggu 3: Kalimat Pendek",
+    kategori: "Review & Tantangan",
+    deskripsi: "Membaca dan menulis kalimat sederhana: INI SAPI, SAPI MAKAN.",
+    icon: "📖",
     aktivitas: [
       {
         tipe: "blending",
-        potongan: ["g", "a", "s"],
-        bunyiPotongan: ["g", "aaa", "sss"],
-        hasil: "gas",
-        gambar: "🔥",
-        kataContoh: "kompor gas",
-        audioHasil: "g, a, sss, jadi gas!"
+        potongan: ["INI", "SAPI"],
+        bunyiPotongan: ["INI", "SAPI"],
+        hasil: "INI SAPI",
+        gambar: "🐮",
+        kataContoh: "INI SAPI",
+        audioHasil: "INI SAPI."
       },
       {
         tipe: "blending",
-        potongan: ["b", "a", "n"],
-        bunyiPotongan: ["b", "aaa", "nnn"],
-        hasil: "ban",
-        gambar: "🛞",
-        kataContoh: "ban sepeda",
-        audioHasil: "b, a, nnn, jadi ban!"
+        potongan: ["SAPI", "MAKAN"],
+        bunyiPotongan: ["SAPI", "MAKAN"],
+        hasil: "SAPI MAKAN",
+        gambar: "🌾",
+        kataContoh: "SAPI MAKAN RUMPUT",
+        audioHasil: "SAPI MAKAN."
       },
       {
         tipe: "blending",
-        potongan: ["t", "e", "h"],
-        bunyiPotongan: ["t", "eee", "hhh"],
-        hasil: "teh",
-        gambar: "🍵",
-        kataContoh: "teh hangat",
-        audioHasil: "t, e, hhh, jadi teh!"
+        potongan: ["MINUM", "SUSU"],
+        bunyiPotongan: ["MINUM", "SUSU"],
+        hasil: "MINUM SUSU",
+        gambar: "🥛",
+        kataContoh: "SUSU SEHAT",
+        audioHasil: "MINUM SUSU."
       },
-      {
-        tipe: "segmenting",
-        gambar: "🍵",
-        kata: "teh",
-        sukuKata: ["teh"],
-        hurufBunyi: ["t", "e", "h"]
-      },
-      {
-        tipe: "susun_suku",
-        gambar: "🍞",
-        kata: "roti",
-        target: ["ro", "ti"],
-        pilihan: ["ti", "la", "ro", "su"]
-      },
-      { tipe: "tulis", huruf: "ban", panduan: "Tulis kata 1 suku tertutup 'ban' dengan rapi." }
+      { tipe: "tulis", huruf: "INI SAPI", panduan: "Tulis kalimat INI SAPI dengan rapi." },
+      { tipe: "tebak", soal: "Kalimat 'INI BUKU BUDI' menceritakan tentang apa?", pilihan: ["📚 BUKU", "🐮 SAPI", "🎲 DADU"], jawaban: 0 }
     ]
   },
 
-  // =========================================================================
-  // MINGGU 4 (HARI 22–30): Jenjang 4b–4c (Suku Tertutup), Jenjang 5 (Digraf
-  // ng, ny, kh, sy & Diftong ai, au), Cerita Pembaca Dini & Wisuda 30 Hari
-  // =========================================================================
+  // ==========================================================
+  // MINGGU 4: Kata Tertutup, NG/NY, Kalimat Lancar & Wisuda
+  // ==========================================================
   {
     hari: 22,
-    judul: "1 Suku Tertutup (kursi, kasur, bebek)",
-    kategori: "Jenjang 4b • Tertutup",
-    deskripsi: "Membaca & menyusun kata yang memiliki 1 suku kata tertutup.",
-    icon: "🪑",
+    judul: "Kata Berakhiran M, N, R",
+    kategori: "Kata Tertutup",
+    deskripsi: "Membaca kata berakhiran konsonan: MAKAN, MINUM, TIDUR.",
+    icon: "🍚",
     aktivitas: [
       {
         tipe: "blending",
-        potongan: ["k", "u", "r", "s", "i"],
-        bunyiPotongan: ["k", "uuu", "rrr", "sss", "iii"],
-        hasil: "kursi",
-        gambar: "🪑",
-        kataContoh: "kursi kayu",
-        audioHasil: "kur, si, jadi kursi!"
+        potongan: ["MA", "KAN"],
+        bunyiPotongan: ["MA", "KAN"],
+        hasil: "MAKAN",
+        gambar: "🍚",
+        kataContoh: "MAKAN NASI",
+        audioHasil: "MA, KAN, dibaca MAKAN! Makan nasi."
       },
       {
         tipe: "blending",
-        potongan: ["k", "a", "s", "u", "r"],
-        bunyiPotongan: ["k", "aaa", "sss", "uuu", "rrr"],
-        hasil: "kasur",
-        gambar: "🛏️",
-        kataContoh: "kasur empuk",
-        audioHasil: "ka, sur, jadi kasur!"
+        potongan: ["MI", "NUM"],
+        bunyiPotongan: ["MI", "NUM"],
+        hasil: "MINUM",
+        gambar: "🥛",
+        kataContoh: "MINUM AIR",
+        audioHasil: "MI, NUM, dibaca MINUM! Minum air."
       },
       {
         tipe: "blending",
-        potongan: ["m", "a", "n", "d", "i"],
-        bunyiPotongan: ["mmm", "aaa", "nnn", "d", "iii"],
-        hasil: "mandi",
-        gambar: "🚿",
-        kataContoh: "mandi pagi",
-        audioHasil: "man, di, jadi mandi!"
+        potongan: ["TI", "DUR"],
+        bunyiPotongan: ["TI", "DUR"],
+        hasil: "TIDUR",
+        gambar: "🛌",
+        kataContoh: "TIDUR LELAP",
+        audioHasil: "TI, DUR, dibaca TIDUR! Tidur lelap."
       },
-      {
-        tipe: "segmenting",
-        gambar: "🪑",
-        kata: "kursi",
-        sukuKata: ["kur", "si"],
-        hurufBunyi: ["k", "u", "r", "s", "i"]
-      },
-      {
-        tipe: "susun_suku",
-        gambar: "🦆",
-        kata: "bebek",
-        target: ["be", "bek"],
-        pilihan: ["bek", "dut", "be", "ka"]
-      },
-      { tipe: "tulis", huruf: "bebek", panduan: "Tulis kata 'bebek' dengan rapi." }
+      { tipe: "tulis", huruf: "MAKAN", panduan: "Tulis kata MAKAN." },
+      { tipe: "tebak", soal: "Kata yang berakhiran huruf R adalah...", pilihan: ["🍚 MAKAN", "🛌 TIDUR", "🥛 MINUM"], jawaban: 1 }
     ]
   },
   {
     hari: 23,
-    judul: "2 Suku Tertutup (kertas, pensil, bantal)",
-    kategori: "Jenjang 4c • Tertutup",
-    deskripsi: "Tantangan kata yang memiliki dua suku kata tertutup sekaligus.",
-    icon: "✏️",
+    judul: "Kata Berakhiran S, T, K",
+    kategori: "Kata Tertutup",
+    deskripsi: "Membaca kata berakhiran S, T, K: BUS, BEBEK, KULIT.",
+    icon: "🚌",
     aktivitas: [
       {
-        tipe: "blending",
-        potongan: ["ker", "tas"],
-        bunyiPotongan: ["ker", "tas"],
-        hasil: "kertas",
-        gambar: "📄",
-        kataContoh: "kertas putih",
-        audioHasil: "ker, tas, jadi kertas!"
+        tipe: "suara-gambar",
+        huruf: "BUS",
+        bunyi: "Bus",
+        gambar: "🚌",
+        kata: "Bus Sekolah",
+        tips: "Ajak anak membaca satu tarikan napas: BUS.",
+        audioText: "Ini kata BUS. Bus Sekolah."
       },
       {
         tipe: "blending",
-        potongan: ["pen", "sil"],
-        bunyiPotongan: ["pen", "sil"],
-        hasil: "pensil",
-        gambar: "✏️",
-        kataContoh: "pensil warna",
-        audioHasil: "pen, sil, jadi pensil!"
+        potongan: ["BE", "BEK"],
+        bunyiPotongan: ["BE", "BEK"],
+        hasil: "BEBEK",
+        gambar: "🦆",
+        kataContoh: "BEBEK BERENANG",
+        audioHasil: "BE, BEK, dibaca BEBEK! Bebek berenang."
       },
       {
         tipe: "blending",
-        potongan: ["sam", "pah"],
-        bunyiPotongan: ["sam", "pah"],
-        hasil: "sampah",
-        gambar: "🗑️",
-        kataContoh: "buang sampah",
-        audioHasil: "sam, pah, jadi sampah!"
+        potongan: ["KU", "LIT"],
+        bunyiPotongan: ["KU", "LIT"],
+        hasil: "KULIT",
+        gambar: "🖐️",
+        kataContoh: "KULIT TANGAN",
+        audioHasil: "KU, LIT, dibaca KULIT! Kulit tangan."
       },
-      {
-        tipe: "segmenting",
-        gambar: "✏️",
-        kata: "pensil",
-        sukuKata: ["pen", "sil"],
-        hurufBunyi: ["p", "e", "n", "s", "i", "l"]
-      },
-      {
-        tipe: "susun_suku",
-        gambar: "🛋️",
-        kata: "bantal",
-        target: ["ban", "tal"],
-        pilihan: ["tal", "ker", "ban", "sil"]
-      },
-      { tipe: "tulis", huruf: "pensil", panduan: "Tulis kata 'pensil' (coba Tahap 3 Mandiri!)." }
+      { tipe: "tulis", huruf: "BEBEK", panduan: "Tulis kata BEBEK." },
+      { tipe: "tebak", soal: "Hewan yang bersuara kwek-kwek adalah...", pilihan: ["🐔 AYAM", "🦆 BEBEK", "🐦 BURUNG"], jawaban: 1 }
     ]
   },
   {
     hari: 24,
-    judul: "Digraf 'ng' (gunung, kijang, bunga)",
-    kategori: "Jenjang 5 • Digraf",
-    deskripsi: "Mengenal satu bunyi sengau dari gabungan dua huruf 'n' dan 'g'.",
-    icon: "🏔️",
+    judul: "Mengenal Bunyi NG (Bunga, Burung)",
+    kategori: "Suku Kata NG",
+    deskripsi: "Membaca kata dengan bunyi NG: BUNGA, BURUNG, PISANG.",
+    icon: "🌸",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "ng",
-        kapital: "NG",
-        bunyi: "nggg",
+        tipe: "suara-gambar",
+        huruf: "NG",
+        kapital: "ng",
+        bunyi: "NG",
         gambar: "🌸",
-        kata: "bunga",
-        gerakan: "Angkat tangan seperti memukul lonceng 'ting-tong, nggg!'",
-        tips: "Jelaskan bahwa 'n' dan 'g' bergandengan menjadi 1 bunyi sengau 'ng'.",
-        audioFile: "./audio/ng.mp3",
-        audioText: "Dua huruf ini punya satu bunyi, yaitu ng. Seperti pada kata bunga!"
+        kata: "Bunga",
+        tips: "Huruf N dan G yang bergandengan dibaca sengau NG.",
+        audioText: "Huruf N dan G dibaca sengau NG, seperti pada kata Bunga."
       },
       {
         tipe: "blending",
-        potongan: ["gu", "nu", "ng"],
-        bunyiPotongan: ["gu", "nu", "nggg"],
-        hasil: "gunung",
-        gambar: "🏔️",
-        kataContoh: "gunung tinggi",
-        audioHasil: "gu, nung, jadi gunung!"
+        potongan: ["BU", "NGA"],
+        bunyiPotongan: ["BU", "NGA"],
+        hasil: "BUNGA",
+        gambar: "🌹",
+        kataContoh: "BUNGA MAWAR",
+        audioHasil: "BU, NGA, dibaca BUNGA! Bunga mawar."
       },
       {
         tipe: "blending",
-        potongan: ["ki", "ja", "ng"],
-        bunyiPotongan: ["ki", "ja", "nggg"],
-        hasil: "kijang",
-        gambar: "🦌",
-        kataContoh: "kijang lari",
-        audioHasil: "ki, jang, jadi kijang!"
+        potongan: ["BU", "RUNG"],
+        bunyiPotongan: ["BU", "RUNG"],
+        hasil: "BURUNG",
+        gambar: "🐦",
+        kataContoh: "BURUNG TERBANG",
+        audioHasil: "BU, RUNG, dibaca BURUNG! Burung terbang."
       },
       {
-        tipe: "deteksi_bunyi",
-        hurufTarget: "ng",
-        bunyiTarget: "nggg",
-        kata: "pisang",
+        tipe: "blending",
+        potongan: ["PI", "SANG"],
+        bunyiPotongan: ["PI", "SANG"],
+        hasil: "PISANG",
         gambar: "🍌",
-        adaBunyi: true,
-        penjelasan: "Benar! Kata 'pisang' diakhiri bunyi sengau 'ng'."
+        kataContoh: "PISANG MANIS",
+        audioHasil: "PI, SANG, dibaca PISANG! Pisang manis."
       },
-      { tipe: "tulis", huruf: "bunga", panduan: "Tulis kata 'bunga' dengan rapi." },
-      { tipe: "tebak", soal: "Hewan 🦌 di hutan bernama kija...", pilihan: ["ng", "ny", "kh"], jawaban: 0 }
+      { tipe: "tulis", huruf: "BUNGA", panduan: "Tulis kata BUNGA." },
+      { tipe: "tebak", soal: "Buah kuning yang manis adalah PISA...", pilihan: ["NG", "NY", "NA"], jawaban: 0 }
     ]
   },
   {
     hari: 25,
-    judul: "Digraf 'ny' (penyu, nyanyi, nyamuk)",
-    kategori: "Jenjang 5 • Digraf",
-    deskripsi: "Mengenal satu bunyi dari gabungan huruf 'n' dan 'y' beserta segmenting.",
-    icon: "🐢",
+    judul: "Mengenal Bunyi NY (Nyanyi, Nyamuk)",
+    kategori: "Suku Kata NY",
+    deskripsi: "Membaca kata dengan bunyi NY: NYANYI, NYAMUK.",
+    icon: "🎵",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "ny",
-        kapital: "NY",
-        bunyi: "ny",
-        gambar: "🐢",
-        kata: "penyu",
-        gerakan: "Pegang mikrofon pura-pura sambil bernyanyi 'nya-nyi!'",
-        tips: "Jelaskan bahwa 'n' dan 'y' bergabung menjadi satu bunyi 'ny'.",
-        audioFile: "./audio/ny.mp3",
-        audioText: "Dua huruf ini punya satu bunyi, yaitu ny. Seperti pada kata penyu!"
+        tipe: "suara-gambar",
+        huruf: "NY",
+        kapital: "ny",
+        bunyi: "NY",
+        gambar: "🦟",
+        kata: "Nyamuk",
+        tips: "Huruf N dan Y yang bergandengan dibaca NY seperti pada Nyanyi.",
+        audioText: "Huruf N dan Y dibaca NY, seperti pada kata Nyamuk."
       },
       {
         tipe: "blending",
-        potongan: ["pe", "ny", "u"],
-        bunyiPotongan: ["pe", "ny", "uuu"],
-        hasil: "penyu",
-        gambar: "🐢",
-        kataContoh: "penyu laut",
-        audioHasil: "pe, nyu, jadi penyu!"
+        potongan: ["NYA", "NYI"],
+        bunyiPotongan: ["NYA", "NYI"],
+        hasil: "NYANYI",
+        gambar: "🎵",
+        kataContoh: "NYANYI LAGU",
+        audioHasil: "NYA, NYI, dibaca NYANYI! Nyanyi lagu."
       },
       {
         tipe: "blending",
-        potongan: ["ny", "a", "ny", "i"],
-        bunyiPotongan: ["ny", "aaa", "ny", "iii"],
-        hasil: "nyanyi",
-        gambar: "🎵",
-        kataContoh: "nyanyi lagu",
-        audioHasil: "nya, nyi, jadi nyanyi!"
+        potongan: ["NYA", "MUK"],
+        bunyiPotongan: ["NYA", "MUK"],
+        hasil: "NYAMUK",
+        gambar: "🦟",
+        kataContoh: "NYAMUK KECIL",
+        audioHasil: "NYA, MUK, dibaca NYAMUK! Nyamuk kecil."
       },
       {
-        tipe: "segmenting",
-        gambar: "🎵",
-        kata: "nyanyi",
-        sukuKata: ["nya", "nyi"],
-        hurufBunyi: ["ny", "a", "ny", "i"]
+        tipe: "blending",
+        potongan: ["PU", "NYA"],
+        bunyiPotongan: ["PU", "NYA"],
+        hasil: "PUNYA",
+        gambar: "🎁",
+        kataContoh: "SAYA PUNYA BUKU",
+        audioHasil: "PU, NYA, dibaca PUNYA! Saya punya buku."
       },
-      { tipe: "tulis", huruf: "penyu", panduan: "Tulis kata 'penyu'." },
-      { tipe: "tebak", soal: "Serangga 🦟 yang berdengung di malam hari adalah...", pilihan: ["nyamuk", "kijang", "penyu"], jawaban: 0 }
+      { tipe: "tulis", huruf: "NYANYI", panduan: "Tulis kata NYANYI." },
+      { tipe: "tebak", soal: "Serangga 🦟 yang berbunyi ngung adalah...", pilihan: ["🦟 NYAMUK", "🪰 LALAT", "🐜 SEMUT"], jawaban: 0 }
     ]
   },
   {
     hari: 26,
-    judul: "Digraf 'kh' (khas, akhir, khusus)",
-    kategori: "Jenjang 5 • Digraf",
-    deskripsi: "Mengenal bunyi konsonan ganda 'kh' dari pangkal tenggorokan.",
-    icon: "🏁",
+    judul: "Membaca Kalimat 3 Kata",
+    kategori: "Kalimat Lancar",
+    deskripsi: "Membaca kalimat: IBU MASAK NASI, BUDI BACA BUKU.",
+    icon: "🍳",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "kh",
-        kapital: "KH",
-        bunyi: "khhh",
-        gambar: "🏁",
-        kata: "akhir",
-        gerakan: "Usap pelan leher sambil mengembuskan bunyi halus 'khhh!'",
-        tips: "Jelaskan bahwa 'k' dan 'h' bergandengan menjadi 1 bunyi geseran halus 'kh'.",
-        audioFile: "./audio/kh.mp3",
-        audioText: "Dua huruf k dan h bergabung menjadi satu bunyi khhh, seperti pada kata akhir!"
+        tipe: "blending",
+        potongan: ["IBU", "MASAK", "NASI"],
+        bunyiPotongan: ["IBU", "MASAK", "NASI"],
+        hasil: "IBU MASAK NASI",
+        gambar: "🍳",
+        kataContoh: "IBU MASAK DI DAPUR",
+        audioHasil: "IBU MASAK NASI!"
       },
       {
         tipe: "blending",
-        potongan: ["kh", "a", "s"],
-        bunyiPotongan: ["khhh", "aaa", "sss"],
-        hasil: "khas",
-        gambar: "🍛",
-        kataContoh: "makanan khas",
-        audioHasil: "khhh, a, sss, jadi khas!"
+        potongan: ["BUDI", "BACA", "BUKU"],
+        bunyiPotongan: ["BUDI", "BACA", "BUKU"],
+        hasil: "BUDI BACA BUKU",
+        gambar: "📚",
+        kataContoh: "BUDI BACA BUKU CERITA",
+        audioHasil: "BUDI BACA BUKU!"
       },
-      {
-        tipe: "blending",
-        potongan: ["a", "kh", "i", "r"],
-        bunyiPotongan: ["aaa", "khhh", "iii", "rrr"],
-        hasil: "akhir",
-        gambar: "🏁",
-        kataContoh: "garis akhir",
-        audioHasil: "a, khir, jadi akhir!"
-      },
-      {
-        tipe: "blending",
-        potongan: ["kh", "u", "su", "s"],
-        bunyiPotongan: ["khhh", "uuu", "su", "sss"],
-        hasil: "khusus",
-        gambar: "🎁",
-        kataContoh: "hadiah khusus",
-        audioHasil: "khu, sus, jadi khusus!"
-      },
-      {
-        tipe: "deteksi_bunyi",
-        hurufTarget: "kh",
-        bunyiTarget: "khhh",
-        kata: "akhir",
-        gambar: "🏁",
-        adaBunyi: true,
-        penjelasan: "Betul! Di tengah kata 'akhir' terdapat bunyi digraf 'kh'."
-      },
-      { tipe: "tulis", huruf: "akhir", panduan: "Tulis kata 'akhir' dengan rapi." }
+      { tipe: "tulis", huruf: "BACA BUKU", panduan: "Tulis kalimat BACA BUKU." },
+      { tipe: "tebak", soal: "Apa yang sedang dibaca Budi?", pilihan: ["📚 BUKU", "📰 KORAN", "🎨 KOMIK"], jawaban: 0 }
     ]
   },
   {
     hari: 27,
-    judul: "Digraf 'sy' (syal, syukur, asyik)",
-    kategori: "Jenjang 5 • Digraf",
-    deskripsi: "Mengenal bunyi lembut 'sy' (seperti meminta tenang 'sssy!') dan susun suku kata.",
-    icon: "🧣",
+    judul: "Mengenal & Menulis Benda Sekitar",
+    kategori: "Menulis Kreatif",
+    deskripsi: "Belajar membaca dan menulis kata benda di ruang belajar.",
+    icon: "✏️",
     aktivitas: [
       {
-        tipe: "fonem",
-        huruf: "sy",
-        kapital: "SY",
-        bunyi: "syyy",
-        gambar: "🧣",
-        kata: "syal",
-        gerakan: "Tempelkan jari telunjuk di bibir sambil berbunyi lembut 'sssy!'",
-        tips: "Jelaskan bahwa 's' dan 'y' bergabung menjadi satu bunyi 'sy' yang lembut.",
-        audioFile: "./audio/sy.mp3",
-        audioText: "Dua huruf s dan y bergabung menjadi satu bunyi syyy, seperti pada kata syal!"
+        tipe: "blending",
+        potongan: ["PEN", "SIL"],
+        bunyiPotongan: ["PEN", "SIL"],
+        hasil: "PENSIL",
+        gambar: "✏️",
+        kataContoh: "PENSIL WARNA",
+        audioHasil: "PEN, SIL, dibaca PENSIL! Pensil warna."
       },
       {
         tipe: "blending",
-        potongan: ["sy", "a", "l"],
-        bunyiPotongan: ["syyy", "aaa", "lll"],
-        hasil: "syal",
-        gambar: "🧣",
-        kataContoh: "syal hangat",
-        audioHasil: "syyy, a, lll, jadi syal!"
+        potongan: ["ME", "JA"],
+        bunyiPotongan: ["ME", "JA"],
+        hasil: "MEJA",
+        gambar: "🪑",
+        kataContoh: "MEJA BELAJAR",
+        audioHasil: "ME, JA, dibaca MEJA! Meja belajar."
       },
-      {
-        tipe: "blending",
-        potongan: ["a", "sy", "i", "k"],
-        bunyiPotongan: ["aaa", "syyy", "iii", "k"],
-        hasil: "asyik",
-        gambar: "🥳",
-        kataContoh: "main asyik",
-        audioHasil: "a, syik, jadi asyik!"
-      },
-      {
-        tipe: "susun_suku",
-        gambar: "🙏",
-        kata: "syukur",
-        target: ["syu", "kur"],
-        pilihan: ["kur", "khas", "syu", "nya"]
-      },
-      { tipe: "tulis", huruf: "syal", panduan: "Tulis kata 'syal'." },
-      { tipe: "tebak", soal: "Kain hangat di leher 🧣 disebut...", pilihan: ["syal", "khas", "penyu"], jawaban: 0 }
+      { tipe: "tulis", huruf: "PENSIL", panduan: "Tulis kata PENSIL." },
+      { tipe: "tulis", huruf: "MEJA", panduan: "Tulis kata MEJA." },
+      { tipe: "tebak", soal: "Alat untuk menulis di buku adalah...", pilihan: ["✏️ PENSIL", "🪑 MEJA", "🎒 TAS"], jawaban: 0 }
     ]
   },
   {
     hari: 28,
-    judul: "Diftong ai & au (pantai, gulai, kerbau)",
-    kategori: "Jenjang 5 • Diftong",
-    deskripsi: "Mengenal bunyi luncur vokal ganda ai & au beserta cerita mini pantai.",
-    icon: "🏝️",
+    judul: "Membaca Cerita Pendek (Bagian 1)",
+    kategori: "Cerita Pendek",
+    deskripsi: "Membaca cerita 2 kalimat: INI KUCING BUDI. KUCING BUDI LUCU.",
+    icon: "🐱",
     aktivitas: [
       {
         tipe: "blending",
-        potongan: ["pa", "n", "t", "ai"],
-        bunyiPotongan: ["pa", "nnn", "t", "ai"],
-        hasil: "pantai",
-        gambar: "🏖️",
-        kataContoh: "main di pantai",
-        audioHasil: "pan, tai, jadi pantai!"
+        potongan: ["INI", "KUCING", "BUDI"],
+        bunyiPotongan: ["INI", "KUCING", "BUDI"],
+        hasil: "INI KUCING BUDI",
+        gambar: "🐱",
+        kataContoh: "KUCING KESAYANGAN BUDI",
+        audioHasil: "INI KUCING BUDI."
       },
       {
         tipe: "blending",
-        potongan: ["gu", "l", "ai"],
-        bunyiPotongan: ["gu", "lll", "ai"],
-        hasil: "gulai",
-        gambar: "🍲",
-        kataContoh: "gulai enak",
-        audioHasil: "gu, lai, jadi gulai!"
+        potongan: ["KUCING", "BUDI", "LUCU"],
+        bunyiPotongan: ["KUCING", "BUDI", "LUCU"],
+        hasil: "KUCING BUDI LUCU",
+        gambar: "🐾",
+        kataContoh: "BULUNYA LEMBUT SEKALI",
+        audioHasil: "KUCING BUDI LUCU."
       },
-      {
-        tipe: "blending",
-        potongan: ["ker", "b", "au"],
-        bunyiPotongan: ["ker", "b", "au"],
-        hasil: "kerbau",
-        gambar: "🐃",
-        kataContoh: "kerbau di sawah",
-        audioHasil: "ker, bau, jadi kerbau!"
-      },
-      {
-        tipe: "segmenting",
-        gambar: "🏖️",
-        kata: "pantai",
-        sukuKata: ["pan", "tai"],
-        hurufBunyi: ["p", "a", "n", "t", "ai"]
-      },
-      {
-        tipe: "cerita_mini",
-        judul: "Liburan ke Pantai",
-        hurufFokus: "ai",
-        gambar: "🏖️",
-        kalimat: "{NAMA} main di pantai biru.",
-        pertanyaanOrtu: "Kalau main di pantai, kamu suka bikin istana pasir atau main air?",
-        tipsOrtu: "Tunjukkan bunyi 'ai' yang meluncur halus di akhir kata 'pantai'."
-      },
-      { tipe: "tulis", huruf: "pantai", panduan: "Tulis kata 'pantai'." }
+      { tipe: "tulis", huruf: "KUCING LUCU", panduan: "Tulis kata KUCING LUCU." },
+      { tipe: "tebak", soal: "Siapa pemilik kucing lucu itu?", pilihan: ["👦 BUDI", "👧 ANI", "👧 SITI"], jawaban: 0 }
     ]
   },
   {
     hari: 29,
-    judul: "Buku Cerita: Aku Sudah Besar",
-    kategori: "Pembaca Dini",
-    deskripsi: "Membaca buku cerita pendek bersama Orang Tua dengan penunjuk kata.",
-    icon: "📖",
+    judul: "Membaca Cerita Pendek (Bagian 2)",
+    kategori: "Cerita Pendek",
+    deskripsi: "Membaca cerita: SAYA SUKA BACA. BACA BUKU SERU.",
+    icon: "🚀",
     aktivitas: [
       {
-        tipe: "cerita_mini",
-        judul: "Aku Sudah Besar • Hal. 1",
-        hurufFokus: "s",
-        gambar: "🧒",
-        kalimat: "Aku sudah besar dan pintar.",
-        pertanyaanOrtu: "Apa hal keren yang sekarang sudah bisa kamu lakukan sendiri di rumah?",
-        tipsOrtu: "Ajak anak menunjuk tiap kata saat membaca, bukan sekadar menghafal gambar."
-      },
-      {
-        tipe: "cerita_mini",
-        judul: "Aku Sudah Besar • Hal. 2",
-        hurufFokus: "k",
-        gambar: "🐱",
-        kalimat: "Kucing Budi lucu sekali.",
-        pertanyaanOrtu: "Kalau kamu punya hewan peliharaan, mau diberi nama siapa?",
-        tipsOrtu: "Tanyakan huruf kapital 'B' pada nama 'Budi' sebagai pengingat aturan nama orang."
+        tipe: "blending",
+        potongan: ["SAYA", "SUKA", "BACA"],
+        bunyiPotongan: ["SAYA", "SUKA", "BACA"],
+        hasil: "SAYA SUKA BACA",
+        gambar: "📖",
+        kataContoh: "MEMBACA SETIAP HARI",
+        audioHasil: "SAYA SUKA BACA."
       },
       {
         tipe: "blending",
-        potongan: ["i", "bu", "ma", "sak", "na", "si"],
-        bunyiPotongan: ["i", "bu", "ma", "sak", "na", "si"],
-        hasil: "ibu masak nasi",
-        gambar: "🍳",
-        kataContoh: "ibu masak di dapur",
-        audioHasil: "ibu masak nasi!"
+        potongan: ["BACA", "BUKU", "SERU"],
+        bunyiPotongan: ["BACA", "BUKU", "SERU"],
+        hasil: "BACA BUKU SERU",
+        gambar: "🧠",
+        kataContoh: "SAYA ANAK PINTAR",
+        audioHasil: "BACA BUKU SERU."
       },
-      {
-        tipe: "susun_suku",
-        gambar: "🏫",
-        kata: "sekolah",
-        target: ["se", "ko", "lah"],
-        pilihan: ["lah", "se", "ku", "ko"]
-      },
-      { tipe: "tulis", huruf: "aku besar", panduan: "Tulis 'aku besar' di papan tulis." }
+      { tipe: "tulis", huruf: "SAYA PINTAR", panduan: "Tulis kalimat SAYA PINTAR." },
+      { tipe: "tebak", soal: "Membaca buku itu rasanya...", pilihan: ["😄 SERU", "😓 SUSAH", "😢 SEDIH"], jawaban: 0 }
     ]
   },
   {
     hari: 30,
-    judul: "Wisuda Fonik 30 Hari!",
+    judul: "Wisuda Sinau Moco Tulis!",
     kategori: "Tantangan Terakhir",
-    deskripsi: "Selamat! Kamu sudah menguasai 28 bunyi huruf, blending, segmenting, dan membaca sendiri.",
+    deskripsi: "Tantangan terakhir. Selamat, sekarang kamu sudah bisa membaca dan menulis!",
     icon: "🎓",
     aktivitas: [
       {
-        tipe: "cerita_mini",
-        judul: "Juara Membaca!",
-        hurufFokus: "b",
+        tipe: "blending",
+        potongan: ["AKU", "BISA", "BACA"],
+        bunyiPotongan: ["AKU", "BISA", "BACA"],
+        hasil: "AKU BISA BACA",
         gambar: "🎓",
-        kalimat: "{NAMA} sudah bisa baca buku!",
-        pertanyaanOrtu: "Wah selamat! Buku cerita apa yang ingin kamu baca bersama Ayah/Ibu setelah ini?",
-        tipsOrtu: "Beri pelukan & apresiasi besar atas konsistensi belajar selama 30 hari!"
+        kataContoh: "SELAMAT WISUDA!",
+        audioHasil: "AKU BISA BACA!"
       },
       {
         tipe: "blending",
-        potongan: ["a", "ku", "bi", "sa", "ba", "ca"],
-        bunyiPotongan: ["a", "ku", "bi", "sa", "ba", "ca"],
-        hasil: "aku bisa baca",
-        gambar: "📖",
-        kataContoh: "selamat wisuda!",
-        audioHasil: "aku bisa baca!"
+        potongan: ["AKU", "BISA", "TULIS"],
+        bunyiPotongan: ["AKU", "BISA", "TULIS"],
+        hasil: "AKU BISA TULIS",
+        gambar: "✍️",
+        kataContoh: "KAMU HEBAT SEKALI!",
+        audioHasil: "AKU BISA TULIS!"
       },
-      {
-        tipe: "segmenting",
-        gambar: "🏆",
-        kata: "juara",
-        sukuKata: ["ju", "a", "ra"],
-        hurufBunyi: ["j", "u", "a", "r", "a"]
-      },
-      { tipe: "tulis", huruf: "aku bisa baca", panduan: "Tulis kalimat 'aku bisa baca' dengan bangga!" },
-      { tipe: "tebak", soal: "Selamat! Sekarang kamu sudah bisa...", pilihan: ["membaca & menulis", "tidur saja", "diam saja"], jawaban: 0 }
+      { tipe: "tulis", huruf: "AKU BISA BACA", panduan: "Tulis kalimat AKU BISA BACA." },
+      { tipe: "tebak", soal: "Selamat! Sekarang kamu sudah bisa...", pilihan: ["🎓 MEMBACA & MENULIS", "😴 TIDUR SAJA", "🤫 DIAM SAJA"], jawaban: 0 }
     ]
   }
 ];
