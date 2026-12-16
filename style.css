@@ -273,3 +273,53 @@ body {
     page-break-inside: avoid;
   }
 }
+
+/* === MODE BAKI PASIR TAKTIL (STIMULASI SENSORI) === */
+.sand-tray-canvas {
+  background-color: #fef3c7;
+  background-image:
+    radial-gradient(#d97706 1px, transparent 1px),
+    radial-gradient(#f59e0b 1px, transparent 1px);
+  background-size: 16px 16px;
+  background-position: 0 0, 8px 8px;
+}
+
+/* === PENUNJUK KATA CERITA MINI === */
+.story-word-active {
+  background: #fde047 !important;
+  color: #451a03 !important;
+  transform: scale(1.12);
+  box-shadow: 0 4px 0 #d97706;
+}
+
+/* === KILAU MAINAN 3D (GLOSSY TOY BUTTONS) === */
+.btn-3d {
+  position: relative;
+  overflow: hidden;
+}
+.btn-3d::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 8%;
+  right: 8%;
+  height: 36%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 100%);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+/* === ANIMASI BINTANG BERKILAU DI HEADER === */
+@keyframes starPop {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.18) rotate(8deg); }
+}
+.star-wiggle {
+  display: inline-block;
+  animation: starPop 2.4s ease-in-out infinite;
+}
+
+/* === KARTU PULAU LEBIH CERIA === */
+.world-panel {
+  box-shadow: 0 8px 0 rgba(15, 23, 42, 0.06), 0 12px 24px -8px rgba(15, 23, 42, 0.08);
+}

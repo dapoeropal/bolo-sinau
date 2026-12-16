@@ -206,17 +206,43 @@
     return buffer;
   }
 
+  // Kode Warna Montessori: Vokal = Biru, Konsonan = Merah
+  function isVowelSound(str) {
+    const clean = String(str || "").trim().toLowerCase();
+    return ["a", "i", "u", "e", "o", "ai", "au", "oi"].includes(clean);
+  }
+
+  function getMontessoriCardStyle(text) {
+    if (isVowelSound(text)) {
+      return {
+        label: "Vokal (Biru)",
+        card: "from-sky-50 to-blue-100 border-sky-400",
+        text: "text-blue-600",
+        subText: "text-blue-600/45",
+        block: "bg-sky-100 border-sky-500 text-blue-700"
+      };
+    }
+    return {
+      label: "Konsonan (Merah)",
+      card: "from-rose-50 to-red-100 border-rose-400",
+      text: "text-rose-600",
+      subText: "text-rose-600/45",
+      block: "bg-rose-100 border-rose-500 text-rose-700"
+    };
+  }
+
   function getVoicePromptPrefix(voiceId) {
+    const aturanFonik = "Penting: saat melafalkan bunyi huruf (fonem), ucapkan bunyi konsonan secara murni, singkat, dan lembut tanpa menambahkan vokal 'e' atau 'eh' di belakangnya. ";
     switch (voiceId) {
-      case "Fenrir": return "Bacakan dengan suara paman beruang yang ramah, hangat, dan lucu untuk anak: ";
-      case "Puck": return "Bacakan dengan suara robot pintar yang ceria dan seru untuk anak: ";
-      case "Kore": return "Bacakan dengan suara kakak perempuan yang ceria, lembut, dan semangat untuk anak: ";
-      case "Aoede": return "Bacakan dengan suara ibu peri yang lembut dan ajaib untuk anak: ";
-      case "Leda": return "Bacakan dengan intonasi bunda pendongeng yang ramah dan menyenangkan: ";
-      case "Orus": return "Bacakan dengan suara kakak petualang yang enerjik dan ramah anak: ";
-      case "Zephyr": return "Bacakan dengan suara kakek bijak yang sabar dan hangat: ";
-      case "Charon": return "Bacakan dengan suara ksatria yang gagah namun ramah untuk anak: ";
-      default: return "Bacakan dengan suara ramah dan jelas untuk anak belajar membaca: ";
+      case "Fenrir": return aturanFonik + "Bacakan dengan suara paman beruang yang ramah, hangat, dan lucu untuk anak: ";
+      case "Puck": return aturanFonik + "Bacakan dengan suara robot pintar yang ceria dan seru untuk anak: ";
+      case "Kore": return aturanFonik + "Bacakan dengan suara kakak perempuan yang ceria, lembut, dan semangat untuk anak: ";
+      case "Aoede": return aturanFonik + "Bacakan dengan suara ibu peri yang lembut dan ajaib untuk anak: ";
+      case "Leda": return aturanFonik + "Bacakan dengan intonasi bunda pendongeng yang ramah dan menyenangkan: ";
+      case "Orus": return aturanFonik + "Bacakan dengan suara kakak petualang yang enerjik dan ramah anak: ";
+      case "Zephyr": return aturanFonik + "Bacakan dengan suara kakek bijak yang sabar dan hangat: ";
+      case "Charon": return aturanFonik + "Bacakan dengan suara ksatria yang gagah namun ramah untuk anak: ";
+      default: return aturanFonik + "Bacakan dengan suara ramah dan jelas untuk anak belajar membaca: ";
     }
   }
 
@@ -401,13 +427,23 @@
     blendedRevealed: false,
     lastEarnedBonus: 50,
     showParentTips: false,
+    // State Metode Fonik Lengkap (Taktil 3 Tahap, Deteksi, Segmenting, Susun Suku, Cerita Mini)
+    writingStage: 1, // 1: Jiplak, 2: Baki Pasir, 3: Mandiri (Kosong)
+    detectAnswered: false,
+    detectCorrect: false,
+    segmentSolved: false,
+    pickedSyllables: [],
+    syllableSolved: false,
+    syllableWrongFlash: false,
+    activeStoryWordIdx: -1,
     // Modal Profil
     editingSlotId: null,
     formName: "",
     formParentName: "",
     formAvatar: "🦁",
     openHomeAfterSave: false,
-    // Modal API Key
+    // Modal Pengaturan Orang Tua & API Key
+    isSettingsModalOpen: false,
     isKeyModalOpen: false,
     tempKeyInput: ""
   };
@@ -415,6 +451,8 @@
   let toastTimer = null;
   let canvasCleanup = null;
   let blendingTimers = [];
+  let tileHighlightTimer = null;
+  let speechReqId = 0;
   let ttsAbortController = null;
   const audioCache = {};
   const audioPlayer = new Audio();
@@ -453,6 +491,7 @@
   }
 
   function stopSpeech() {
+    speechReqId++;
     clearBlendingTimers();
     if (ttsAbortController) {
       ttsAbortController.abort();
@@ -570,7 +609,7 @@
       return;
     }
 
-    // 2. Cek penyimpanan permanen IndexedDB (hasil pre-download!)
+    // 2. Cek penyimpanan permanen IndexedDB (hasil pre-download)
     if (window.BoloVoiceManager) {
       const offlineUrl = await window.BoloVoiceManager.getAudioUrl(state.voice, text);
       if (offlineUrl) {
@@ -583,7 +622,7 @@
       }
     }
 
-    // 3. Jika belum pernah diunduh, ambil dari Gemini lalu simpan permanen ke IndexedDB
+    // 3. Ambil dari Gemini lalu simpan permanen ke IndexedDB
     state.isTtsLoading = true;
     updateVoiceControlsUI();
     ttsAbortController = new AbortController();
@@ -594,8 +633,6 @@
       if (currentSignal.aborted) return;
 
       audioCache[cacheKey] = audioUrl;
-
-      // Simpan juga ke IndexedDB agar besok tidak perlu download ulang
       if (window.BoloVoiceManager) {
         fetch(audioUrl)
           .then((r) => r.blob())
@@ -620,6 +657,87 @@
         }
         speakLocal(text, rate);
       }
+    }
+  }
+
+  const PHONEME_SET = new Set([
+    "a", "i", "u", "e", "o",
+    "b", "c", "d", "f", "g", "h", "j", "k", "l", "m",
+    "n", "p", "r", "s", "t", "v", "w", "y", "z",
+    "ng", "ny", "kh", "sy"
+  ]);
+
+  function playAudioSrcOnce(src) {
+    return new Promise((resolve, reject) => {
+      audioPlayer.src = src;
+      state.isSpeaking = true;
+      updateVoiceControlsUI();
+      const onErr = () => {
+        cleanup();
+        reject(new Error("AUDIO_LOAD_FAILED"));
+      };
+      const onPlay = () => {
+        cleanup();
+        resolve();
+      };
+      const cleanup = () => {
+        audioPlayer.removeEventListener("error", onErr);
+        audioPlayer.removeEventListener("playing", onPlay);
+      };
+      audioPlayer.addEventListener("error", onErr, { once: true });
+      audioPlayer.addEventListener("playing", onPlay, { once: true });
+      audioPlayer.play().catch((err) => {
+        cleanup();
+        reject(err);
+      });
+    });
+  }
+
+  async function playPhonemeOrSpeak(letter, fallbackText, explicitAudioFile = "") {
+    const clean = String(letter || "").trim().toLowerCase();
+    stopSpeech();
+    const myReqId = speechReqId;
+
+    // 1. Cek audio hasil upload di IndexedDB (instan)
+    if (clean && window.BoloVoiceManager?.getPhonemeAudioUrl) {
+      const localUrl = await window.BoloVoiceManager.getPhonemeAudioUrl(clean);
+      if (myReqId !== speechReqId) return;
+      if (localUrl) {
+        try {
+          await playAudioSrcOnce(localUrl);
+          return;
+        } catch {}
+      }
+    }
+
+    if (myReqId !== speechReqId) return;
+
+    // 2. Cek file ./audio/<huruf>.mp3 di GitHub/cache
+    const staticFile = explicitAudioFile || (PHONEME_SET.has(clean) ? `./audio/${clean}.mp3` : "");
+    if (staticFile) {
+      try {
+        await playAudioSrcOnce(staticFile);
+        return;
+      } catch {
+        if (myReqId !== speechReqId) return;
+        state.isSpeaking = false;
+        updateVoiceControlsUI();
+      }
+    }
+
+    if (myReqId !== speechReqId) return;
+
+    // 3. Fallback otomatis ke Gemini AI / Suara HP jika file .mp3 belum di-upload
+    speakText(fallbackText);
+  }
+
+  function playActivityAudio(activity) {
+    if (!activity) return;
+    const speech = getActivitySpeech(activity);
+    if ((activity.tipe === "fonem" || activity.tipe === "suara-gambar") && (activity.audioFile || activity.huruf)) {
+      playPhonemeOrSpeak(activity.huruf, speech, activity.audioFile || "");
+    } else {
+      speakText(speech);
     }
   }
 
@@ -778,6 +896,18 @@
     if (activity.tipe === "tebak") {
       return activity.soal;
     }
+    if (activity.tipe === "deteksi_bunyi") {
+      return `Dengarkan baik-baik! Apakah ada bunyi ${activity.bunyiTarget} pada kata ${activity.kata}?`;
+    }
+    if (activity.tipe === "segmenting") {
+      return `Ayo pecah kata ${activity.kata}. Ada berapa suku kata pada kata ${activity.kata}?`;
+    }
+    if (activity.tipe === "susun_suku") {
+      return `Ayo cari dan susun kartu suku kata untuk gambar ${activity.kata}!`;
+    }
+    if (activity.tipe === "cerita_mini") {
+      return resolveStorySentence(activity.kalimat);
+    }
     return "";
   }
 
@@ -793,6 +923,14 @@
       state.mascotLine = `Pilih warna krayon kesukaanmu, lalu tulis "${activity.huruf}" di papan tulis!`;
     } else if (activity.tipe === "tebak") {
       state.mascotLine = `Dengarkan bunyinya baik-baik ${childName}, jawaban mana yang tepat ya? 🤔`;
+    } else if (activity.tipe === "deteksi_bunyi") {
+      state.mascotLine = `Pasang telingamu baik-baik ${childName}! Apakah ada bunyi "${activity.bunyiTarget}" pada kata ini? 👂`;
+    } else if (activity.tipe === "segmenting") {
+      state.mascotLine = `Ayo tepuk tangan sambil mengucapkan "${activity.kata}", ada berapa suku kata ya ${childName}? 👏`;
+    } else if (activity.tipe === "susun_suku") {
+      state.mascotLine = `Ayo berburu kartu suku kata ${childName}! Ketuk kartu yang tepat untuk menyusun "${activity.kata}"! 🧩`;
+    } else if (activity.tipe === "cerita_mini") {
+      state.mascotLine = `Yuk baca bersama Orang Tua! Ketuk tiap kata atau tekan "Baca & Tunjuk Kata" ya ${childName}! 📖`;
     }
   }
 
@@ -874,15 +1012,18 @@
     const tiles = document.querySelectorAll("[data-blend-tile]");
     tiles.forEach((el) => el.classList.remove("blend-block-active"));
 
+    clearTimeout(tileHighlightTimer);
     const targetEl = document.querySelector(`[data-blend-tile="${tileIndex}"]`);
     if (targetEl) {
       targetEl.classList.add("blend-block-active");
-      const t = setTimeout(() => targetEl.classList.remove("blend-block-active"), 500);
-      blendingTimers.push(t);
+      tileHighlightTimer = setTimeout(() => {
+        targetEl.classList.remove("blend-block-active");
+      }, 500);
     }
 
     const soundText = activity.bunyiPotongan?.[tileIndex] || activity.potongan[tileIndex];
-    speakText(soundText, { rate: 0.8 });
+    const part = activity.potongan[tileIndex];
+    playPhonemeOrSpeak(part, soundText);
   }
 
   function runFullBlending() {
@@ -895,24 +1036,38 @@
     tiles.forEach((el) => el.classList.remove("blend-block-active"));
 
     const usingAiVoice = state.voice !== "local" && state.apiKey.trim() !== "";
-    const stepMs = usingAiVoice ? 420 : 620;
+    const slowStepMs = usingAiVoice ? 480 : 650;
+    const fastStepMs = 230;
+    const n = activity.potongan.length;
 
+    // Pass 1: Perlahan (bunyi satu per satu)
     activity.potongan.forEach((part, idx) => {
       const t = setTimeout(() => {
         tiles.forEach((el) => el.classList.remove("blend-block-active"));
         const tileEl = document.querySelector(`[data-blend-tile="${idx}"]`);
         if (tileEl) tileEl.classList.add("blend-block-active");
         playSfx("pop");
-        // Untuk Suara HP, ucapkan tiap potongan; untuk AI voice, hemat kuota dengan 1 ucapan utuh di akhir
         if (!usingAiVoice) {
           const soundText = activity.bunyiPotongan?.[idx] || part;
-          speakLocal(soundText, 0.85);
+          speakLocal(soundText, 0.82);
         }
-      }, idx * stepMs);
+      }, idx * slowStepMs);
       blendingTimers.push(t);
     });
 
-    const finalDelay = activity.potongan.length * stepMs + 200;
+    // Pass 2: Lebih cepat agar bunyi terasa melebur
+    const pass2Start = n * slowStepMs + 180;
+    activity.potongan.forEach((_, idx) => {
+      const t = setTimeout(() => {
+        tiles.forEach((el) => el.classList.remove("blend-block-active"));
+        const tileEl = document.querySelector(`[data-blend-tile="${idx}"]`);
+        if (tileEl) tileEl.classList.add("blend-block-active");
+        playSfx("pop");
+      }, pass2Start + idx * fastStepMs);
+      blendingTimers.push(t);
+    });
+
+    const finalDelay = pass2Start + n * fastStepMs + 180;
     const finalTimer = setTimeout(() => {
       tiles.forEach((el) => el.classList.remove("blend-block-active"));
       state.blendedRevealed = true;
@@ -968,6 +1123,31 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function resetActivityState() {
+    state.wrongOptions = [];
+    state.quizSolved = false;
+    state.lastWrongIdx = null;
+    state.hasDrawn = false;
+    state.blendedRevealed = false;
+    state.showParentTips = false;
+    state.mascotMood = "idle";
+    state.writingStage = 1;
+    state.detectAnswered = false;
+    state.detectCorrect = false;
+    state.segmentSolved = false;
+    state.pickedSyllables = [];
+    state.syllableSolved = false;
+    state.syllableWrongFlash = false;
+    state.activeStoryWordIdx = -1;
+  }
+
+  function resolveStorySentence(raw) {
+    const profile = getActiveProfile();
+    const nama = (profile?.name || "Bolo").trim();
+    const formatted = nama.charAt(0).toUpperCase() + nama.slice(1);
+    return String(raw || "").replace(/\{NAMA\}/g, formatted);
+  }
+
   function startDay(idx) {
     if (!getActiveProfile()) {
       goProfiles();
@@ -979,20 +1159,14 @@
       p.currentDayIndex = idx;
     });
     state.currentActivityIndex = 0;
-    state.wrongOptions = [];
-    state.quizSolved = false;
-    state.lastWrongIdx = null;
-    state.hasDrawn = false;
-    state.blendedRevealed = false;
-    state.showParentTips = false;
-    state.mascotMood = "idle";
+    resetActivityState();
     state.screen = "mission";
 
     const activity = getCurrentActivity();
     setDefaultMascotLine(activity);
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
-    speakText(getActivitySpeech(activity));
+    playActivityAudio(activity);
   }
 
   function goToActivity(newIndex) {
@@ -1002,18 +1176,12 @@
     stopSpeech();
     playSfx("pop");
     state.currentActivityIndex = newIndex;
-    state.wrongOptions = [];
-    state.quizSolved = false;
-    state.lastWrongIdx = null;
-    state.hasDrawn = false;
-    state.blendedRevealed = false;
-    state.showParentTips = false;
-    state.mascotMood = "idle";
+    resetActivityState();
 
     const activity = getCurrentActivity();
     setDefaultMascotLine(activity);
     render();
-    speakText(getActivitySpeech(activity));
+    playActivityAudio(activity);
   }
 
   function nextActivity() {
@@ -1080,12 +1248,125 @@
     }
   }
 
+  function handleDetectAnswer(userSaysYes) {
+    const activity = getCurrentActivity();
+    const profile = getActiveProfile();
+    if (!activity || !profile || state.detectCorrect) return;
+
+    state.detectAnswered = true;
+    if (userSaysYes === Boolean(activity.adaBunyi)) {
+      state.detectCorrect = true;
+      state.mascotMood = "happy";
+      state.mascotLine = `Hebat ${profile.name}! ${activity.penjelasan || "Telingamu sangat peka!"} ⭐`;
+      updateActiveProfile((p) => { p.starCount += 10; });
+      playSfx("correct");
+      render();
+      speakText(`Betul sekali ${profile.name}! ${activity.penjelasan || ""}`);
+    } else {
+      state.mascotMood = "idle";
+      state.mascotLine = `Yuk dengarkan sekali lagi kata "${activity.kata}" pelan-pelan ya ${profile.name}! 👂`;
+      playSfx("wrong");
+      render();
+      speakText(`Coba dengarkan lagi ya! ${activity.kata}.`);
+    }
+  }
+
+  function handleSegmentGuess(countGuess) {
+    const activity = getCurrentActivity();
+    const profile = getActiveProfile();
+    if (!activity || !profile || state.segmentSolved) return;
+
+    const correctCount = (activity.sukuKata || []).length;
+    if (countGuess === correctCount) {
+      state.segmentSolved = true;
+      state.mascotMood = "happy";
+      state.mascotLine = `Tepat sekali ${profile.name}! "${activity.kata}" punya ${correctCount} suku kata (${activity.sukuKata.join(" - ")})! Ketuk tiap bunyi hurufnya ya! ⭐`;
+      updateActiveProfile((p) => { p.starCount += 10; });
+      playSfx("correct");
+      render();
+      speakText(`Betul! ${activity.sukuKata.join(", ")}. Ada ${correctCount} suku kata!`);
+    } else {
+      state.mascotMood = "idle";
+      state.mascotLine = `Hampir tepat ${profile.name}! Coba tepuk tangan sambil ucapkan "${activity.sukuKata.join(" - ")}"! 👏`;
+      playSfx("wrong");
+      render();
+      speakText(`Ayo hitung lagi! ${activity.sukuKata.join(", ")}.`);
+    }
+  }
+
+  function handlePickSyllable(optionIdx) {
+    const activity = getCurrentActivity();
+    const profile = getActiveProfile();
+    if (!activity || !profile || state.syllableSolved) return;
+    if (state.pickedSyllables.includes(optionIdx)) return;
+
+    const nextSlot = state.pickedSyllables.length;
+    const chosenText = activity.pilihan[optionIdx];
+    const expectedText = activity.target[nextSlot];
+
+    if (chosenText === expectedText) {
+      state.pickedSyllables = [...state.pickedSyllables, optionIdx];
+      state.syllableWrongFlash = false;
+      playSfx("pop");
+
+      if (state.pickedSyllables.length === activity.target.length) {
+        state.syllableSolved = true;
+        state.mascotMood = "happy";
+        state.mascotLine = `Yey ${profile.name}! Kamu berhasil menyusun kata "${activity.kata}"! ⭐`;
+        updateActiveProfile((p) => { p.starCount += 10; });
+        playSfx("correct");
+        render();
+        speakText(`Hore! ${activity.target.join(", ")}, jadi ${activity.kata}!`);
+      } else {
+        render();
+        speakText(chosenText, { rate: 0.85 });
+      }
+    } else {
+      state.syllableWrongFlash = true;
+      state.mascotLine = `Belum tepat ${profile.name}! Coba cari kartu suku kata untuk "${activity.kata}" ya! 💪`;
+      playSfx("wrong");
+      render();
+      speakText("Coba kartu suku kata yang lain ya!");
+    }
+  }
+
+  function runStoryWordPointer() {
+    const activity = getCurrentActivity();
+    if (!activity || activity.tipe !== "cerita_mini") return;
+
+    stopSpeech();
+    const sentence = resolveStorySentence(activity.kalimat);
+    const words = sentence.split(/\s+/).filter(Boolean);
+    const wordEls = document.querySelectorAll("[data-story-word]");
+    const stepMs = 700;
+
+    words.forEach((word, idx) => {
+      const t = setTimeout(() => {
+        wordEls.forEach((el) => el.classList.remove("story-word-active"));
+        const target = document.querySelector(`[data-story-word="${idx}"]`);
+        if (target) target.classList.add("story-word-active");
+        playSfx("pop");
+        if (state.voice === "local" || !state.apiKey.trim()) {
+          speakLocal(word.replace(/[.,!?]/g, ""), 0.85);
+        }
+      }, idx * stepMs);
+      blendingTimers.push(t);
+    });
+
+    const endTimer = setTimeout(() => {
+      wordEls.forEach((el) => el.classList.remove("story-word-active"));
+      speakText(sentence);
+    }, words.length * stepMs + 150);
+    blendingTimers.push(endTimer);
+  }
+
   function handleVoiceChange(newVoiceId) {
     stopSpeech();
     state.voice = newVoiceId;
     storage.set("bolo_voice", newVoiceId);
 
     if (newVoiceId !== "local" && !state.apiKey.trim()) {
+      state.isSettingsModalOpen = false;
       state.tempKeyInput = state.apiKey;
       state.isKeyModalOpen = true;
       render();
@@ -1133,6 +1414,7 @@
       p.completedDays = [];
       p.starCount = 0;
     });
+    state.isSettingsModalOpen = false;
     state.screen = "home";
     state.mascotMood = "idle";
     render();
@@ -1264,152 +1546,76 @@
     };
   }
 
-  // ============================================================
-  // RENDER HEADER
-  // ============================================================
   function renderHeader() {
     const profile = getActiveProfile();
     const onProfilesScreen = state.screen === "profiles";
     const filledCount = state.profiles.filter((p) => p.isFilled).length;
-    const hasKey = state.apiKey.trim() !== "";
 
     return `
-      <header class="no-print flex flex-wrap items-center justify-between gap-3 mb-6 bg-white/90 backdrop-blur-md rounded-3xl px-4 py-3 shadow-md border-2 border-white">
+      <header class="no-print flex items-center justify-between gap-2.5 mb-6 bg-white/95 backdrop-blur-md rounded-[2rem] px-4 py-3 shadow-lg border-[3px] border-white">
         <button
           id="btn-logo-home"
           type="button"
-          class="flex items-center gap-3 text-left group cursor-pointer"
+          class="flex items-center gap-3 text-left group cursor-pointer min-w-0"
           title="${onProfilesScreen ? "Pilih Profil Anak" : "Kembali ke Peta Petualangan"}"
         >
-          <div class="w-12 h-12 rounded-2xl overflow-hidden shadow-md bg-transparent flex items-center justify-center shrink-0">
+          <div class="w-12 h-12 rounded-2xl overflow-hidden shadow-md bg-gradient-to-br from-emerald-100 to-sky-100 p-0.5 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
             <img
               src="./icon.png"
               alt="Logo BOLO"
-              class="w-full h-full object-contain"
+              class="w-full h-full object-contain rounded-xl"
               onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';"
             />
             <span style="display:none;" class="text-2xl">🎈</span>
           </div>
-          <div>
-            <h1 class="font-fredoka text-lg sm:text-2xl font-bold text-emerald-600 leading-none group-hover:text-emerald-500 transition">
+          <div class="min-w-0">
+            <h1 class="font-fredoka text-lg sm:text-2xl font-bold text-emerald-600 leading-none group-hover:text-emerald-500 transition truncate">
               BOLO Sinau
             </h1>
-            <p class="text-[11px] sm:text-xs text-slate-500 font-extrabold mt-0.5">
+            <p class="text-[11px] sm:text-xs text-slate-400 font-extrabold mt-0.5 truncate">
               Petualangan Fonik 30 Hari
             </p>
           </div>
         </button>
 
-        <div class="flex items-center flex-wrap gap-2 ml-auto">
-          <!-- Dropdown Pilih Suara Langsung di Header -->
-          <select
-            id="select-voice-header"
-            class="h-9 max-w-[140px] sm:max-w-[185px] rounded-2xl border-2 border-emerald-200 bg-emerald-50 px-2.5 text-xs font-extrabold text-emerald-800 focus:outline-none focus:border-emerald-400 cursor-pointer"
-            title="Pilih Suara Bolo"
-          >
-            ${VOICES.map((v) => `<option value="${v.id}" ${state.voice === v.id ? "selected" : ""}>${escapeHtml(v.name)}</option>`).join("")}
-          </select>
-
-          <!-- Tombol API Key Gemini untuk Suara AI -->
-          <button
-            id="btn-open-apikey"
-            type="button"
-            class="px-3 h-9 rounded-2xl border-2 text-xs font-extrabold flex items-center gap-1.5 btn-3d cursor-pointer ${
-              hasKey
-                ? "bg-emerald-50 border-emerald-300 text-emerald-700"
-                : "bg-amber-50 border-amber-300 text-amber-800"
-            }"
-            title="Pengaturan API Key Gemini untuk Suara AI"
-          >
-            <i class="fa-solid fa-key"></i>
-            <span class="hidden sm:inline">${hasKey ? "Suara AI Aktif" : "API Suara AI"}</span>
-          </button>
-
-          <!-- Tombol Setting & Download Suara AI -->
-          <button
-            id="btn-open-voicemanager"
-            type="button"
-            class="px-3 h-9 rounded-2xl border-2 bg-sky-50 border-sky-300 text-sky-700 text-xs font-extrabold flex items-center gap-1.5 btn-3d cursor-pointer"
-            title="Setting & Download Suara AI Offline"
-          >
-            <i class="fa-solid fa-cloud-arrow-down"></i>
-            <span class="hidden sm:inline">Unduh Suara</span>
-          </button>
-          
-
+        <div class="flex items-center gap-2 shrink-0">
           ${
             onProfilesScreen || !profile
               ? `
-            <div class="bg-sky-50 border-2 border-sky-200 text-sky-700 px-3 py-1.5 rounded-2xl font-extrabold text-xs">
-              👨‍👩‍👧‍👦 ${filledCount}/5 Profil
+            <div class="bg-sky-50 border-2 border-sky-200 text-sky-700 px-3 py-1.5 rounded-2xl font-extrabold text-xs hidden sm:flex items-center gap-1.5">
+              <span>👨‍👩‍👧‍👦</span>
+              <span>${filledCount}/5 Profil</span>
             </div>
-            <button
-              id="btn-toggle-sfx"
-              type="button"
-              class="w-9 h-9 rounded-2xl border-2 ${
-                state.sfxEnabled
-                  ? "bg-sky-100 border-sky-200 text-sky-600"
-                  : "bg-slate-100 border-slate-200 text-slate-400"
-              } flex items-center justify-center text-sm btn-3d cursor-pointer"
-              title="${state.sfxEnabled ? "Matikan Efek Suara" : "Nyalakan Efek Suara"}"
-            >
-              <i class="fa-solid ${state.sfxEnabled ? "fa-volume-high" : "fa-volume-xmark"}"></i>
-            </button>
           `
               : `
             <button
               id="btn-switch-profile"
               type="button"
-              class="btn-3d bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 text-emerald-900 px-3 py-1.5 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
+              class="btn-3d bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 text-emerald-900 px-3 py-1.5 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
               title="Ganti Profil Anak"
             >
               <span class="text-lg leading-none">${profile.avatar}</span>
-              <span class="max-w-[90px] sm:max-w-[130px] truncate">${escapeHtml(profile.name)}</span>
+              <span class="max-w-[75px] sm:max-w-[120px] truncate">${escapeHtml(profile.name)}</span>
               <i class="fa-solid fa-repeat text-[10px] text-emerald-600"></i>
             </button>
 
-            <div class="bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-300 text-amber-800 px-3 py-1.5 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center gap-1 shadow-sm">
-              <span class="text-base">⭐</span>
+            <div class="bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-300 text-amber-800 px-3 py-1.5 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1 shadow-sm">
+              <span class="star-wiggle text-base">⭐</span>
               <span>${profile.starCount}</span>
             </div>
-
-            <button
-              id="btn-toggle-sfx"
-              type="button"
-              class="w-9 h-9 rounded-2xl border-2 ${
-                state.sfxEnabled
-                  ? "bg-sky-100 border-sky-200 text-sky-600"
-                  : "bg-slate-100 border-slate-200 text-slate-400"
-              } flex items-center justify-center text-sm btn-3d cursor-pointer"
-              title="${state.sfxEnabled ? "Matikan Efek Suara" : "Nyalakan Efek Suara"}"
-            >
-              <i class="fa-solid ${state.sfxEnabled ? "fa-volume-high" : "fa-volume-xmark"}"></i>
-            </button>
-
-            <button
-              id="btn-toggle-freemode"
-              type="button"
-              class="px-3 h-9 rounded-2xl border-2 text-xs font-extrabold flex items-center gap-1.5 btn-3d cursor-pointer ${
-                state.freeMode
-                  ? "bg-violet-100 border-violet-300 text-violet-700"
-                  : "bg-slate-100 border-slate-200 text-slate-600"
-              }"
-              title="Buka kunci semua hari (Mode Orang Tua)"
-            >
-              <i class="fa-solid ${state.freeMode ? "fa-lock-open" : "fa-lock"}"></i>
-              <span class="hidden sm:inline">${state.freeMode ? "Bebas" : "Runtut"}</span>
-            </button>
-
-            <button
-              id="btn-restart"
-              type="button"
-              class="w-9 h-9 rounded-2xl bg-rose-50 border-2 border-rose-200 text-rose-500 hover:bg-rose-100 flex items-center justify-center text-sm btn-3d cursor-pointer"
-              title="Ulangi Progres ${escapeHtml(profile.name)} dari Hari 1"
-            >
-              <i class="fa-solid fa-rotate-left"></i>
-            </button>
           `
           }
+
+          <!-- 1 Tombol Pengaturan Orang Tua Tersendiri -->
+          <button
+            id="btn-open-settings"
+            type="button"
+            class="btn-3d bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-700 h-10 px-3 sm:px-3.5 rounded-2xl font-extrabold text-xs flex items-center gap-1.5 cursor-pointer"
+            title="Pengaturan Orang Tua (Suara, GitHub, Mode Belajar)"
+          >
+            <i class="fa-solid fa-gear text-sm text-slate-600"></i>
+            <span class="hidden sm:inline">Pengaturan</span>
+          </button>
         </div>
       </header>
     `;
@@ -1656,6 +1862,146 @@
     `;
   }
 
+  function renderSettingsModal() {
+    if (!state.isSettingsModalOpen) return "";
+    const profile = getActiveProfile();
+    const hasKey = state.apiKey.trim() !== "";
+
+    return `
+      <div class="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="toy-card bg-white rounded-[2rem] p-5 sm:p-6 w-full max-w-md space-y-4 card-enter border-emerald-300 max-h-[90vh] overflow-y-auto">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-black text-emerald-700 bg-emerald-100 px-3 py-0.5 rounded-full uppercase">
+                Khusus Orang Tua / Pendamping
+              </span>
+              <h3 class="font-fredoka text-2xl font-bold text-slate-800 mt-0.5">
+                ⚙️ Pengaturan BOLO
+              </h3>
+            </div>
+            <button id="btn-close-settings" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-black flex items-center justify-center cursor-pointer">
+              ✕
+            </button>
+          </div>
+
+          <!-- 1. Pengaturan Suara & Audio -->
+          <div class="bg-emerald-50/80 border-2 border-emerald-200 rounded-2xl p-3.5 space-y-3">
+            <div class="text-xs font-black text-emerald-800 uppercase tracking-wider">
+              🎙️ Suara & Rekaman Huruf
+            </div>
+
+            <div class="space-y-1">
+              <label for="select-voice-settings" class="text-[11px] font-bold text-slate-600 block">
+                Karakter Suara Pembaca:
+              </label>
+              <select
+                id="select-voice-settings"
+                class="w-full bg-white border-2 border-emerald-200 focus:border-emerald-400 focus:outline-none rounded-xl px-3 py-2 text-xs sm:text-sm font-extrabold text-slate-700 cursor-pointer"
+              >
+                ${VOICES.map((v) => `<option value="${v.id}" ${state.voice === v.id ? "selected" : ""}>${escapeHtml(v.name)}</option>`).join("")}
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                id="btn-open-voicemanager"
+                type="button"
+                class="btn-3d btn-3d-sky px-3 py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <span>Audio Huruf & Offline</span>
+              </button>
+
+              <button
+                id="btn-open-apikey"
+                type="button"
+                class="btn-3d px-3 py-2.5 rounded-xl border-2 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
+                  hasKey
+                    ? "bg-emerald-100 border-emerald-300 text-emerald-800"
+                    : "bg-amber-100 border-amber-300 text-amber-900"
+                }"
+              >
+                <i class="fa-solid fa-key"></i>
+                <span>${hasKey ? "API AI: Aktif ✓" : "Isi API Suara AI"}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Pengaturan Permainan -->
+          <div class="bg-sky-50/75 border-2 border-sky-200 rounded-2xl p-3.5 space-y-2.5">
+            <div class="text-xs font-black text-sky-800 uppercase tracking-wider">
+              🎮 Pengaturan Bermain
+            </div>
+
+            <button
+              id="btn-toggle-sfx"
+              type="button"
+              class="w-full flex items-center justify-between bg-white border-2 border-sky-200 hover:border-sky-300 rounded-xl px-3.5 py-2.5 text-left cursor-pointer"
+            >
+              <span class="text-xs sm:text-sm font-extrabold text-slate-700">
+                ${state.sfxEnabled ? "🔔 Efek Suara Tombol" : "🔕 Efek Suara Tombol"}
+              </span>
+              <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${
+                state.sfxEnabled ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-500"
+              }">
+                ${state.sfxEnabled ? "NYALA" : "MATI"}
+              </span>
+            </button>
+
+            ${
+              profile
+                ? `
+              <button
+                id="btn-toggle-freemode"
+                type="button"
+                class="w-full flex items-center justify-between bg-white border-2 border-sky-200 hover:border-sky-300 rounded-xl px-3.5 py-2.5 text-left cursor-pointer"
+              >
+                <div>
+                  <div class="text-xs sm:text-sm font-extrabold text-slate-700">
+                    ${state.freeMode ? "🔓 Mode Pilih Hari Bebas" : "🔒 Mode Runtut Harian"}
+                  </div>
+                  <div class="text-[11px] font-semibold text-slate-400">
+                    ${state.freeMode ? "Semua 30 hari bisa dibuka langsung" : "Hari terbuka urut setelah tuntas"}
+                  </div>
+                </div>
+                <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full shrink-0 ${
+                  state.freeMode ? "bg-violet-100 text-violet-700" : "bg-slate-200 text-slate-600"
+                }">
+                  ${state.freeMode ? "BEBAS" : "RUNTUT"}
+                </span>
+              </button>
+            `
+                : ""
+            }
+          </div>
+
+          <!-- 3. Reset Progres Profil Aktif -->
+          ${
+            profile
+              ? `
+            <div class="bg-rose-50/75 border-2 border-rose-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xs font-black text-rose-700 uppercase">🔄 Ulangi Progres</div>
+                <div class="text-[11px] font-bold text-slate-600 truncate">
+                  Profil aktif: ${escapeHtml(profile.name)}
+                </div>
+              </div>
+              <button
+                id="btn-restart"
+                type="button"
+                class="btn-3d bg-rose-500 hover:bg-rose-600 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer shrink-0"
+              >
+                Reset Hari 1
+              </button>
+            </div>
+          `
+              : ""
+          }
+        </div>
+      </div>
+    `;
+  }
+
   // ============================================================
   // RENDER SCREEN 1: BERANDA PETUALANGAN 4 PULAU
   // ============================================================
@@ -1823,6 +2169,43 @@
           </div>
         </div>
 
+        <!-- Kartu Kontekstual: Kenal Huruf Awal Nama Anak Sendiri -->
+        ${(() => {
+          const cleanName = (profile.name || "Bolo").trim();
+          const firstChar = cleanName.charAt(0).toLowerCase();
+          const capChar = cleanName.charAt(0).toUpperCase();
+          const restName = cleanName.slice(1);
+          const mStyle = getMontessoriCardStyle(firstChar);
+          return `
+            <div class="toy-card rounded-[2rem] p-4 sm:p-5 border-amber-300 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-b ${mStyle.card} border-[3px] flex items-center justify-center shrink-0">
+                  <span class="font-fredoka text-4xl font-bold ${mStyle.text}">${escapeHtml(capChar)}</span>
+                </div>
+                <div class="text-left">
+                  <span class="text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
+                    ✨ Huruf Namamu
+                  </span>
+                  <h3 class="font-fredoka text-lg sm:text-xl font-bold text-slate-800 mt-0.5">
+                    <span class="${mStyle.text}">${escapeHtml(capChar)}</span>${escapeHtml(restName)}
+                  </h3>
+                  <p class="text-xs font-bold text-slate-500">
+                    Nama orang diawali huruf besar <strong>"${escapeHtml(capChar)}"</strong> dengan bunyi huruf <strong>"${escapeHtml(firstChar)}"</strong>!
+                  </p>
+                </div>
+              </div>
+              <button
+                id="btn-play-myname-letter"
+                data-first-letter="${escapeHtml(firstChar)}"
+                type="button"
+                class="btn-3d btn-3d-emerald px-4 py-2.5 rounded-2xl font-fredoka font-bold text-xs sm:text-sm shrink-0 cursor-pointer"
+              >
+                🔊 Dengar Bunyi "${escapeHtml(firstChar)}"
+              </button>
+            </div>
+          `;
+        })()}
+
         <div class="space-y-5">${worldsHtml}</div>
       </div>
     `;
@@ -1832,28 +2215,29 @@
   // RENDER KONTEN TIAP AKTIVITAS (ILUSTRASI STIKER BESAR)
   // ============================================================
   function renderActivityContent(activity) {
-    // TIPE 1: FONEM (KENAL BUNYI HURUF + ILUSTRASI STIKER BESAR)
+    // TIPE 1: FONEM (KODE WARNA MONTESSORI: VOKAL BIRU, KONSONAN MERAH)
     if (activity.tipe === "fonem" || activity.tipe === "suara-gambar") {
+      const mStyle = getMontessoriCardStyle(activity.huruf);
       return `
         <div class="text-center space-y-5 flex-1 flex flex-col justify-center items-center py-2 card-enter">
           <span class="text-xs font-black text-emerald-700 bg-emerald-100 border-2 border-emerald-200 px-4 py-1 rounded-full uppercase tracking-wider">
-            🔊 Kenal Bunyi Huruf
+            🔊 Kenal Bunyi Huruf • ${mStyle.label}
           </span>
 
-          <!-- Kartu Huruf + Ilustrasi Stiker Besar Berdampingan -->
+          <!-- Kartu Huruf Montessori + Ilustrasi Stiker Besar -->
           <div class="flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-7 py-1">
             <button
               id="btn-flashcard-tap"
               type="button"
-              class="relative bg-gradient-to-b from-amber-50 to-amber-100 border-4 border-amber-300 rounded-[2.2rem] w-40 h-40 sm:w-44 sm:h-44 shadow-lg btn-3d cursor-pointer flex items-center justify-center gap-2"
+              class="relative bg-gradient-to-b ${mStyle.card} border-4 rounded-[2.2rem] w-40 h-40 sm:w-44 sm:h-44 shadow-lg btn-3d cursor-pointer flex items-center justify-center gap-2"
               title="Ketuk untuk mendengar bunyi huruf!"
             >
-              <span class="text-8xl sm:text-[108px] font-fredoka font-bold text-orange-500 leading-none drop-shadow-sm">
+              <span class="text-8xl sm:text-[108px] font-fredoka font-bold ${mStyle.text} leading-none drop-shadow-sm">
                 ${escapeHtml(activity.huruf)}
               </span>
               ${
                 activity.kapital
-                  ? `<span class="text-3xl font-fredoka font-bold text-amber-700/45 self-end mb-4">${escapeHtml(activity.kapital)}</span>`
+                  ? `<span class="text-3xl font-fredoka font-bold ${mStyle.subText} self-end mb-4">${escapeHtml(activity.kapital)}</span>`
                   : ""
               }
               <span class="absolute -top-3 -right-3 bg-emerald-500 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow-md border-2 border-white">
@@ -1882,6 +2266,13 @@
                 "${escapeHtml(activity.bunyi)}"
               </span>
             </p>
+            <div class="inline-flex flex-wrap items-center justify-center gap-2 text-[11px] font-extrabold bg-slate-100 text-slate-600 px-3 py-1 rounded-full">
+              ${
+                isVowelSound(activity.huruf)
+                  ? `<span>💡 Vokal: Nama huruf & bunyinya sama ("${escapeHtml(activity.huruf)}")</span>`
+                  : `<span>🐱 Ingat: Nama huruf <strong>"${escapeHtml(activity.huruf.toUpperCase())}"</strong> berbeda dengan bunyinya <strong>"${escapeHtml(activity.bunyi)}"</strong></span>`
+              }
+            </div>
           </div>
 
           ${
@@ -1931,20 +2322,14 @@
       `;
     }
 
-    // TIPE 2: BLENDING (BALOK HURUF 3D + ILUSTRASI STIKER BESAR)
+    // TIPE 2: BLENDING (BALOK MONTESSORI: VOKAL BIRU, KONSONAN MERAH)
     if (activity.tipe === "blending") {
-      const tileColors = [
-        "bg-amber-100 border-amber-400 text-amber-950",
-        "bg-sky-100 border-sky-400 text-sky-950",
-        "bg-rose-100 border-rose-400 text-rose-950",
-        "bg-emerald-100 border-emerald-400 text-emerald-950",
-        "bg-violet-100 border-violet-400 text-violet-950",
-        "bg-orange-100 border-orange-400 text-orange-950"
-      ];
-
       const tilesHtml = activity.potongan
         .map((part, idx) => {
-          const colorCls = tileColors[idx % tileColors.length];
+          const isSingleOrDigraph = part.length <= 2 && (isVowelSound(part) || /^[bcdfghjklmnpqrstvwxyz]+$/i.test(part));
+          const colorCls = isSingleOrDigraph
+            ? getMontessoriCardStyle(part).block
+            : "bg-amber-100 border-amber-400 text-amber-950";
           return `
             <button
               type="button"
@@ -2056,19 +2441,40 @@
             </div>
           </div>
 
-          <div class="relative border-4 border-sky-200 rounded-3xl overflow-hidden min-h-[250px] sm:min-h-[290px] writing-canvas-container flex-1 shadow-inner">
-            <div class="absolute left-0 right-0 top-[22%] border-b-2 border-sky-200/70 pointer-events-none"></div>
-            <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 border-b-2 border-dashed border-rose-300/75 pointer-events-none"></div>
-            <div class="absolute left-0 right-0 bottom-[22%] border-b-2 border-sky-300/80 pointer-events-none"></div>
+          <!-- Switcher 3 Tahap Stimulasi Taktil -->
+       <div class="grid grid-cols-3 gap-2 bg-slate-100 p-1.5 rounded-2xl">
+         <button type="button" data-write-stage="1" class="py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold cursor-pointer transition ${state.writingStage === 1 ? "bg-white text-indigo-700 shadow-sm" : "text-slate-500"}">
+           1️⃣ Jiplak
+         </button>
+         <button type="button" data-write-stage="2" class="py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold cursor-pointer transition ${state.writingStage === 2 ? "bg-amber-100 text-amber-900 shadow-sm" : "text-slate-500"}">
+           2️⃣ Baki Pasir
+         </button>
+         <button type="button" data-write-stage="3" class="py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold cursor-pointer transition ${state.writingStage === 3 ? "bg-white text-emerald-700 shadow-sm" : "text-slate-500"}">
+           3️⃣ Mandiri
+         </button>
+       </div>
 
-            <div class="absolute inset-0 flex items-center justify-center select-none pointer-events-none opacity-20 px-4 text-center">
-              <span class="font-fredoka ${guideSize} font-bold text-slate-600 leading-none tracking-wider">
-                ${escapeHtml(activity.huruf)}
-              </span>
-            </div>
+       <div class="relative border-4 ${state.writingStage === 2 ? "border-amber-400 sand-tray-canvas" : "border-sky-200 writing-canvas-container"} rounded-3xl overflow-hidden min-h-[250px] sm:min-h-[290px] flex-1 shadow-inner">
+         ${
+           state.writingStage === 1
+             ? `<div class="absolute left-0 right-0 top-[22%] border-b-2 border-sky-200/70 pointer-events-none"></div>
+                <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 border-b-2 border-dashed border-rose-300/75 pointer-events-none"></div>
+                <div class="absolute left-0 right-0 bottom-[22%] border-b-2 border-sky-300/80 pointer-events-none"></div>`
+             : ""
+         }
 
-            <canvas id="tracing-canvas" class="absolute inset-0 w-full h-full cursor-crosshair"></canvas>
-          </div>
+         ${
+           state.writingStage !== 3
+             ? `<div class="absolute inset-0 flex items-center justify-center select-none pointer-events-none ${state.writingStage === 2 ? "opacity-15" : "opacity-25"} px-4 text-center">
+                  <span class="font-fredoka ${guideSize} font-bold ${state.writingStage === 2 ? "text-amber-800" : "text-slate-600"} leading-none tracking-wider">
+                    ${escapeHtml(activity.huruf)}
+                  </span>
+                </div>`
+             : ""
+         }
+
+         <canvas id="tracing-canvas" class="absolute inset-0 w-full h-full cursor-crosshair"></canvas>
+       </div>
 
           <div id="draw-status" class="text-center text-xs sm:text-sm ${
             state.hasDrawn ? "text-emerald-600 font-extrabold" : "text-slate-400 font-bold"
@@ -2173,6 +2579,271 @@
       `;
     }
 
+    // TIPE 5: DETEKSI BUNYI (ASESMEN FORMATIF "ADA / TIDAK ADA")
+    if (activity.tipe === "deteksi_bunyi") {
+      return `
+        <div class="space-y-6 flex-1 flex flex-col justify-center items-center text-center py-3 card-enter">
+          <span class="text-xs font-black text-sky-700 bg-sky-100 border-2 border-sky-200 px-4 py-1 rounded-full uppercase tracking-wider">
+            👂 Tes Telinga • Ada Bunyinya?
+          </span>
+
+          <div class="space-y-2">
+            <h3 class="font-fredoka text-xl sm:text-2xl font-bold text-slate-800">
+              Apakah ada bunyi
+              <span class="bg-amber-100 text-amber-800 px-3 py-0.5 rounded-xl">"${escapeHtml(activity.bunyiTarget)}"</span>
+              pada kata ini?
+            </h3>
+            <p class="text-xs sm:text-sm font-bold text-slate-500">
+              Dengarkan suaranya baik-baik sebelum menjawab ya!
+            </p>
+          </div>
+
+          <button id="btn-play-activity-audio" type="button" class="btn-3d rounded-[2.2rem] cursor-pointer flex flex-col items-center gap-2 p-2">
+            ${renderIllustration(activity.gambar, activity.kata, "xl")}
+            <span class="text-xs font-extrabold text-emerald-700 bg-emerald-100 px-4 py-1 rounded-full">
+              🔊 Ketuk untuk Dengarkan Kata
+            </span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-4 w-full max-w-md pt-1">
+            <button
+              type="button"
+              data-detect-ans="true"
+              ${state.detectCorrect ? "disabled" : ""}
+              class="btn-3d py-4 px-5 rounded-3xl border-[3px] font-fredoka font-bold text-lg cursor-pointer ${
+                state.detectCorrect && activity.adaBunyi
+                  ? "bg-emerald-500 border-emerald-600 text-white scale-105"
+                  : "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
+              }"
+            >
+              ✅ ADA
+            </button>
+            <button
+              type="button"
+              data-detect-ans="false"
+              ${state.detectCorrect ? "disabled" : ""}
+              class="btn-3d py-4 px-5 rounded-3xl border-[3px] font-fredoka font-bold text-lg cursor-pointer ${
+                state.detectCorrect && !activity.adaBunyi
+                  ? "bg-emerald-500 border-emerald-600 text-white scale-105"
+                  : "bg-rose-50 border-rose-300 text-rose-800 hover:bg-rose-100"
+              }"
+            >
+              ❌ TIDAK ADA
+            </button>
+          </div>
+
+          ${
+            state.detectCorrect
+              ? `<div class="bg-emerald-100 border-2 border-emerald-300 text-emerald-900 rounded-2xl py-3 px-5 font-bold text-sm max-w-md card-enter">
+                  <div class="font-fredoka text-2xl mb-1">${highlightTargetSound(activity.kata, activity.hurufTarget)}</div>
+                  🎉 ${escapeHtml(activity.penjelasan || "Jawabanmu tepat! +10 Bintang ⭐")}
+                </div>`
+              : ""
+          }
+        </div>
+      `;
+    }
+
+    // TIPE 6: SEGMENTING (HITUNG SUKU KATA & PECAH BUNYI HURUF)
+    if (activity.tipe === "segmenting") {
+      const counts = [1, 2, 3];
+      return `
+        <div class="space-y-5 flex-1 flex flex-col justify-center items-center text-center py-3 card-enter">
+          <span class="text-xs font-black text-violet-700 bg-violet-100 border-2 border-violet-200 px-4 py-1 rounded-full uppercase tracking-wider">
+            👏 Pecah Suku Kata (Segmenting)
+          </span>
+
+          <div class="flex flex-col sm:flex-row items-center gap-4">
+            ${renderIllustration(activity.gambar, activity.kata, "lg")}
+            <div class="text-center sm:text-left">
+              <div class="font-fredoka text-4xl font-bold text-slate-800">${escapeHtml(activity.kata)}</div>
+              <button id="btn-segment-clap" type="button" class="mt-2 btn-3d btn-3d-sky px-4 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer">
+                👏 Dengarkan Tepukan Suku Kata
+              </button>
+            </div>
+          </div>
+
+          ${
+            !state.segmentSolved
+              ? `
+            <p class="text-sm font-extrabold text-slate-600">Ada berapa suku kata pada kata "${escapeHtml(activity.kata)}"?</p>
+            <div class="grid grid-cols-3 gap-3 w-full max-w-md">
+              ${counts
+                .map(
+                  (num) => `
+                <button type="button" data-segment-count="${num}" class="btn-3d bg-violet-50 hover:bg-violet-100 border-[3px] border-violet-300 text-violet-900 rounded-3xl py-4 font-fredoka font-bold text-2xl cursor-pointer">
+                  ${num}
+                  <span class="block text-[11px] font-extrabold text-violet-600">Suku Kata</span>
+                </button>
+              `
+                )
+                .join("")}
+            </div>
+          `
+              : `
+            <div class="space-y-4 w-full max-w-lg bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-4 card-enter">
+              <div class="text-xs font-black text-emerald-700 uppercase">🎉 Benar! Ini pecahan suku katanya:</div>
+              <div class="flex flex-wrap justify-center gap-2">
+                ${activity.sukuKata
+                  .map(
+                    (sk) => `<span class="px-4 py-2 rounded-2xl bg-white border-2 border-emerald-400 font-fredoka text-2xl font-bold text-emerald-800">${escapeHtml(sk)}</span>`
+                  )
+                  .join(`<span class="self-center font-black text-emerald-400">•</span>`)}
+              </div>
+
+              ${
+                Array.isArray(activity.hurufBunyi) && activity.hurufBunyi.length
+                  ? `
+                <div class="pt-2 border-t border-emerald-200 space-y-2">
+                  <div class="text-[11px] font-extrabold text-slate-600">Ketuk tiap huruf untuk mendengar bunyi satuannya:</div>
+                  <div class="flex flex-wrap justify-center gap-2">
+                    ${activity.hurufBunyi
+                      .map((hb) => {
+                        const cls = getMontessoriCardStyle(hb).block;
+                        return `<button type="button" data-seg-phoneme="${escapeHtml(hb)}" class="btn-3d min-w-[46px] px-3 py-2 rounded-xl border-2 ${cls} font-fredoka text-xl font-bold cursor-pointer">${escapeHtml(hb)}</button>`;
+                      })
+                      .join("")}
+                  </div>
+                </div>
+              `
+                  : ""
+              }
+            </div>
+          `
+          }
+        </div>
+      `;
+    }
+
+    // TIPE 7: BERBURU & SUSUN KARTU SUKU KATA
+    if (activity.tipe === "susun_suku") {
+      const slotsHtml = activity.target
+        .map((_, idx) => {
+          const pickedOptIdx = state.pickedSyllables[idx];
+          const filledText = pickedOptIdx !== undefined ? activity.pilihan[pickedOptIdx] : "?";
+          return `
+            <div class="min-w-[78px] h-16 px-4 rounded-2xl border-[3px] flex items-center justify-center font-fredoka text-3xl font-bold transition ${
+              pickedOptIdx !== undefined
+                ? "bg-emerald-100 border-emerald-500 text-emerald-800 scale-105"
+                : "bg-slate-50 border-dashed border-slate-300 text-slate-300"
+            }">
+              ${escapeHtml(filledText)}
+            </div>
+          `;
+        })
+        .join(`<span class="text-amber-400 font-black text-2xl">+</span>`);
+
+      const cardsHtml = activity.pilihan
+        .map((syl, idx) => {
+          const used = state.pickedSyllables.includes(idx);
+          return `
+            <button
+              type="button"
+              data-pick-syl="${idx}"
+              ${used || state.syllableSolved ? "disabled" : ""}
+              class="btn-3d px-5 py-3.5 rounded-2xl border-[3px] font-fredoka text-2xl font-bold cursor-pointer ${
+                used
+                  ? "bg-slate-100 border-slate-200 text-slate-300 opacity-50 cursor-not-allowed"
+                  : "bg-amber-50 hover:bg-amber-100 border-amber-400 text-amber-950"
+              }"
+            >
+              ${escapeHtml(syl)}
+            </button>
+          `;
+        })
+        .join("");
+
+      return `
+        <div class="space-y-5 flex-1 flex flex-col justify-center items-center text-center py-3 card-enter">
+          <span class="text-xs font-black text-orange-700 bg-orange-100 border-2 border-orange-200 px-4 py-1 rounded-full uppercase tracking-wider">
+            🔎 Berburu & Susun Suku Kata
+          </span>
+
+          <button id="btn-play-activity-audio" type="button" class="btn-3d rounded-[2rem] cursor-pointer">
+            ${renderIllustration(activity.gambar, activity.kata, "lg")}
+          </button>
+
+          <div class="flex flex-wrap items-center justify-center gap-2.5 ${state.syllableWrongFlash ? "animate-shake" : ""}">
+            ${slotsHtml}
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-2 max-w-md">
+            ${cardsHtml}
+          </div>
+
+          ${
+            state.syllableSolved
+              ? `<div class="bg-emerald-100 border-2 border-emerald-300 text-emerald-800 rounded-2xl py-2.5 px-5 font-fredoka font-bold text-base card-enter">
+                  🎉 Hebat! Kata "${escapeHtml(activity.kata)}" tersusun sempurna! +10 ⭐
+                </div>`
+              : state.pickedSyllables.length > 0
+                ? `<button id="btn-reset-syllables" type="button" class="text-xs font-extrabold text-rose-500 hover:underline cursor-pointer">🔄 Ulangi Susunan</button>`
+                : ""
+          }
+        </div>
+      `;
+    }
+
+    // TIPE 8: BUKU CERITA MINI & POSTER CERITA (BACA BERSAMA ORANG TUA)
+    if (activity.tipe === "cerita_mini") {
+      const sentence = resolveStorySentence(activity.kalimat);
+      const words = sentence.split(/\s+/).filter(Boolean);
+      const focus = (activity.hurufFokus || "").toLowerCase();
+
+      const wordsHtml = words
+        .map((w, idx) => {
+          const displayWord = focus ? highlightTargetSound(w, focus) : escapeHtml(w);
+          return `
+            <button
+              type="button"
+              data-story-word="${idx}"
+              class="px-3 py-1.5 rounded-2xl bg-slate-50 hover:bg-amber-100 border-2 border-slate-200 font-fredoka text-2xl sm:text-4xl font-bold text-slate-800 transition cursor-pointer"
+            >
+              ${displayWord}
+            </button>
+          `;
+        })
+        .join("");
+
+      return `
+        <div class="space-y-5 flex-1 flex flex-col justify-center items-center text-center py-2 card-enter">
+          <span class="text-xs font-black text-teal-700 bg-teal-100 border-2 border-teal-200 px-4 py-1 rounded-full uppercase tracking-wider">
+            📖 Buku Cerita Mini • ${escapeHtml(activity.judul || "Baca Bersama")}
+          </span>
+
+          <!-- Ilustrasi Dominan (Standar Buku Pembaca Dini) -->
+          <div class="py-1">
+            ${renderIllustration(activity.gambar, activity.judul || "Cerita", "xl")}
+          </div>
+
+          <!-- 1 Kalimat Pendek Huruf Besar Kontras Tinggi (Ketuk per Kata) -->
+          <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-2">
+            ${wordsHtml}
+          </div>
+
+          <button id="btn-story-pointer" type="button" class="btn-3d btn-3d-emerald px-6 py-3 rounded-2xl font-fredoka font-bold text-sm sm:text-base cursor-pointer">
+            👆 Baca & Tunjuk Kata Satu per Satu
+          </button>
+
+          ${
+            activity.pertanyaanOrtu
+              ? `
+            <div class="w-full max-w-lg bg-amber-50 border-2 border-amber-200 rounded-2xl p-3.5 text-left space-y-1">
+              <div class="text-[11px] font-black text-amber-700 uppercase">💬 Obrolan Orang Tua & Anak:</div>
+              <p class="text-xs sm:text-sm font-bold text-amber-950">${escapeHtml(activity.pertanyaanOrtu)}</p>
+              ${
+                activity.tipsOrtu
+                  ? `<p class="text-[11px] font-semibold text-amber-800/80 pt-1">💡 ${escapeHtml(activity.tipsOrtu)}</p>`
+                  : ""
+              }
+            </div>
+          `
+              : ""
+          }
+        </div>
+      `;
+    }
+
     return "";
   }
 
@@ -2186,7 +2857,11 @@
 
     const totalSteps = day.aktivitas.length;
     const isLast = state.currentActivityIndex === totalSteps - 1;
-    const isNextDisabled = activity.tipe === "tebak" && !state.quizSolved;
+    const isNextDisabled =
+      (activity.tipe === "tebak" && !state.quizSolved) ||
+      (activity.tipe === "deteksi_bunyi" && !state.detectCorrect) ||
+      (activity.tipe === "segmenting" && !state.segmentSolved) ||
+      (activity.tipe === "susun_suku" && !state.syllableSolved);
 
     const stepDotsHtml = day.aktivitas
       .map((_, i) => {
@@ -2230,20 +2905,11 @@
           <div class="flex items-center gap-1.5 px-1">${stepDotsHtml}</div>
         </div>
 
-        <!-- BAR PILIH SUARA (SEPERTI APLIKASI KUIS) -->
-        <div class="bg-white/95 rounded-2xl p-2.5 px-3.5 shadow-sm border-2 border-white flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-          <div class="flex items-center gap-2 flex-1">
-            <span class="text-xs font-extrabold text-slate-500 shrink-0">
-              <i class="fa-solid fa-microphone-lines text-emerald-500 mr-1"></i>Suara:
-            </span>
-            <select
-              id="select-voice-mission"
-              class="flex-1 bg-slate-50 border-2 border-slate-200 focus:border-emerald-400 focus:outline-none rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-700"
-            >
-              ${voiceOptionsHtml}
-            </select>
-          </div>
-
+        <!-- BAR AUDIO RINGKAS RAMAH ANAK -->
+        <div class="flex items-center justify-between gap-2 bg-white/90 rounded-2xl px-3.5 py-2 shadow-sm border-2 border-white">
+          <span class="text-xs font-extrabold text-slate-500 truncate">
+            🎙️ ${escapeHtml((VOICES.find((v) => v.id === state.voice)?.name || "Suara HP").replace(/\s*\(.*?\)/g, ""))}
+          </span>
           <button
             id="btn-voice-bar-play"
             type="button"
@@ -2487,15 +3153,35 @@
       });
     }
 
-    const headerVoiceSelect = document.getElementById("select-voice-header");
-    if (headerVoiceSelect) {
-      headerVoiceSelect.addEventListener("change", (e) => handleVoiceChange(e.target.value));
+    const openSettingsBtn = document.getElementById("btn-open-settings");
+    if (openSettingsBtn) {
+      openSettingsBtn.addEventListener("click", () => {
+        playSfx("pop");
+        state.isSettingsModalOpen = true;
+        render();
+      });
+    }
+
+    const closeSettingsBtn = document.getElementById("btn-close-settings");
+    if (closeSettingsBtn) {
+      closeSettingsBtn.addEventListener("click", () => {
+        playSfx("pop");
+        state.isSettingsModalOpen = false;
+        render();
+      });
+    }
+
+    const settingsVoiceSelect = document.getElementById("select-voice-settings");
+    if (settingsVoiceSelect) {
+      settingsVoiceSelect.addEventListener("change", (e) => handleVoiceChange(e.target.value));
     }
 
     const voiceMgrBtn = document.getElementById("btn-open-voicemanager");
     if (voiceMgrBtn && window.BoloVoiceManager) {
       voiceMgrBtn.addEventListener("click", () => {
         playSfx("pop");
+        state.isSettingsModalOpen = false;
+        render();
         window.BoloVoiceManager.openModal(state.voice, (pickedVoice) => {
           handleVoiceChange(pickedVoice);
         });
@@ -2506,6 +3192,7 @@
     if (openKeyBtn) {
       openKeyBtn.addEventListener("click", () => {
         playSfx("pop");
+        state.isSettingsModalOpen = false;
         state.tempKeyInput = state.apiKey;
         state.isKeyModalOpen = true;
         render();
@@ -2658,6 +3345,16 @@
         });
       });
 
+      const myNameLetterBtn = document.getElementById("btn-play-myname-letter");
+      if (myNameLetterBtn) {
+        myNameLetterBtn.addEventListener("click", () => {
+          const letter = myNameLetterBtn.getAttribute("data-first-letter");
+          const p = getActiveProfile();
+          playSfx("pop");
+          playPhonemeOrSpeak(letter, `Huruf awal namamu ${p?.name || ""} berbunyi ${letter}!`);
+        });
+      }
+
       const openCertBtn = document.getElementById("btn-open-cert");
       if (openCertBtn) {
         openCertBtn.addEventListener("click", () => {
@@ -2687,14 +3384,14 @@
             stopSpeech();
           } else {
             playSfx("pop");
-            speakText(getActivitySpeech(activity));
+            playActivityAudio(activity);
           }
         });
       }
 
       const repeatVoice = () => {
         playSfx("pop");
-        speakText(getActivitySpeech(activity));
+        playActivityAudio(activity);
       };
 
       const mascotBtn = document.getElementById("btn-mascot-voice");
@@ -2747,6 +3444,77 @@
 
       const nextBtn = document.getElementById("btn-next-activity");
       if (nextBtn) nextBtn.addEventListener("click", nextActivity);
+
+      // Switcher 3 Tahap Taktil (Jiplak / Baki Pasir / Mandiri)
+      document.querySelectorAll("[data-write-stage]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          playSfx("pop");
+          state.writingStage = parseInt(btn.getAttribute("data-write-stage"), 10);
+          if (state.writingStage === 2) state.penColor = "#92400e"; // Warna coretan jari di pasir
+          else if (state.penColor === "#92400e") state.penColor = "#2563eb";
+          state.hasDrawn = false;
+          render();
+        });
+      });
+
+      // Deteksi Bunyi (Ada / Tidak Ada)
+      document.querySelectorAll("[data-detect-ans]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          handleDetectAnswer(btn.getAttribute("data-detect-ans") === "true");
+        });
+      });
+
+      // Segmenting (Hitung Suku Kata + Ketuk Bunyi Satuan)
+      const clapBtn = document.getElementById("btn-segment-clap");
+      if (clapBtn && activity?.sukuKata) {
+        clapBtn.addEventListener("click", () => {
+          playSfx("pop");
+          speakText(activity.sukuKata.join(", "), { rate: 0.78 });
+        });
+      }
+      document.querySelectorAll("[data-segment-count]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          handleSegmentGuess(parseInt(btn.getAttribute("data-segment-count"), 10));
+        });
+      });
+      document.querySelectorAll("[data-seg-phoneme]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const ph = btn.getAttribute("data-seg-phoneme");
+          playSfx("pop");
+          playPhonemeOrSpeak(ph, ph);
+        });
+      });
+
+      // Berburu & Susun Suku Kata
+      document.querySelectorAll("[data-pick-syl]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          handlePickSyllable(parseInt(btn.getAttribute("data-pick-syl"), 10));
+        });
+      });
+      const resetSylBtn = document.getElementById("btn-reset-syllables");
+      if (resetSylBtn) {
+        resetSylBtn.addEventListener("click", () => {
+          playSfx("pop");
+          state.pickedSyllables = [];
+          state.syllableWrongFlash = false;
+          render();
+        });
+      }
+
+      // Buku Cerita Mini (Ketuk per Kata + Penunjuk Kata Otomatis)
+      document.querySelectorAll("[data-story-word]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          playSfx("pop");
+          document.querySelectorAll("[data-story-word]").forEach((b) => b.classList.remove("story-word-active"));
+          btn.classList.add("story-word-active");
+          const cleanWord = btn.textContent.trim().replace(/[.,!?]/g, "");
+          speakText(cleanWord, { rate: 0.85 });
+        });
+      });
+      const storyPointerBtn = document.getElementById("btn-story-pointer");
+      if (storyPointerBtn) {
+        storyPointerBtn.addEventListener("click", runStoryWordPointer);
+      }
 
       if (activity && activity.tipe === "tulis") {
         initCanvas();
@@ -2845,6 +3613,7 @@
 
         ${screenHtml}
         ${renderProfileModal()}
+        ${renderSettingsModal()}
         ${renderApiKeyModal()}
       </div>
     `;
