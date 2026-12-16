@@ -1,6 +1,6 @@
 // ============================================================
 // BOLO Sinau Moco Tulis - Metode Suku Kata (SAS) + 5 Profil Anak
-// Upgrade: Urutan Menulis LED Berjalan + Pelatih Pelafalan AI
+// Upgrade: Sapaan Profil Aktif, Contoh Suara Anti-Bisu, LED Menulis & Skor AI
 // ============================================================
 
 (function () {
@@ -415,9 +415,9 @@
     isTtsLoading: false,
     freeMode: storage.get("bolo_free_mode", false),
     sfxEnabled: storage.get("bolo_sfx", true),
-    boardMode: storage.get("bolo_board_mode", "sand"), // "sand" | "notebook"
+    boardMode: storage.get("bolo_board_mode", "sand"),
     ledGuideEnabled: storage.get("bolo_led_guide", true),
-    screen: "profiles", // "profiles" | "home" | "mission" | "day_complete" | "certificate"
+    screen: "profiles",
     currentActivityIndex: 0,
     mascotMood: "idle",
     mascotLine: "Halo Bolo! Ayo belajar membaca dan menulis bareng aku!",
@@ -429,7 +429,6 @@
     blendedRevealed: false,
     lastEarnedBonus: 50,
     showParentTips: false,
-    // Modal Profil
     editingSlotId: null,
     formName: "",
     formParentName: "",
@@ -446,6 +445,7 @@
   let writingBoardCtrl = null;
   let blendingTimers = [];
   let ttsAbortController = null;
+  let activeLocalUtterance = null;
   const audioCache = {};
   const audioPlayer = new Audio();
 
@@ -459,7 +459,7 @@
   });
 
   // ============================================================
-  // ENGINE SUARA (SUARA SENDIRI + AI OFFLINE + SUARA HP)
+  // ENGINE SUARA (SUARA SENDIRI + AI OFFLINE + SUARA HP ANTI-BISU)
   // ============================================================
   function clearBlendingTimers() {
     blendingTimers.forEach((id) => clearTimeout(id));
@@ -493,8 +493,11 @@
       audioPlayer.currentTime = 0;
     } catch {}
     if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
     }
+    activeLocalUtterance = null;
     state.isSpeaking = false;
     state.isTtsLoading = false;
     updateVoiceControlsUI();
@@ -502,29 +505,43 @@
 
   function speakLocal(text, rate = 0.88) {
     if (!text || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(String(text));
-    utterance.lang = "id-ID";
-    utterance.rate = rate;
-    utterance.pitch = 1.06;
 
-    const voices = window.speechSynthesis.getVoices();
-    const bestIdVoice =
-      voices.find((v) => v.lang.toLowerCase().startsWith("id") && /google/i.test(v.name)) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith("id"));
-    if (bestIdVoice) utterance.voice = bestIdVoice;
+    const doSpeak = () => {
+      const utterance = new SpeechSynthesisUtterance(String(text));
+      utterance.lang = "id-ID";
+      utterance.rate = rate;
+      utterance.pitch = 1.06;
 
-    state.isSpeaking = true;
-    updateVoiceControlsUI();
-    utterance.onend = () => {
-      state.isSpeaking = false;
+      const voices = window.speechSynthesis.getVoices();
+      const bestIdVoice =
+        voices.find((v) => v.lang.toLowerCase().startsWith("id") && /google/i.test(v.name)) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith("id"));
+      if (bestIdVoice) utterance.voice = bestIdVoice;
+
+      activeLocalUtterance = utterance;
+      state.isSpeaking = true;
       updateVoiceControlsUI();
+
+      utterance.onend = () => {
+        activeLocalUtterance = null;
+        state.isSpeaking = false;
+        updateVoiceControlsUI();
+      };
+      utterance.onerror = () => {
+        activeLocalUtterance = null;
+        state.isSpeaking = false;
+        updateVoiceControlsUI();
+      };
+      window.speechSynthesis.speak(utterance);
     };
-    utterance.onerror = () => {
-      state.isSpeaking = false;
-      updateVoiceControlsUI();
-    };
-    window.speechSynthesis.speak(utterance);
+
+    // Fix Chrome Android: hindari cancel() menelan speak() berikutnya
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+      window.speechSynthesis.cancel();
+      setTimeout(doSpeak, 65);
+    } else {
+      doSpeak();
+    }
   }
 
   async function fetchGeminiAudio(textToRead, voiceId, signal) {
@@ -576,7 +593,7 @@
   }
 
   async function speakText(text, options = {}) {
-    const { rate = 0.88, forceLocal = false, silentIfMissing = false } = options;
+    const { rate = 0.88, forceLocal = false, silentIfMissing = false, allowFallback = false } = options;
     if (!text) return;
 
     stopSpeech();
@@ -586,9 +603,10 @@
       return;
     }
 
-    const strictMode = window.BoloVoiceManager?.isStrictAiMode?.() ?? true;
+    const strictMode = allowFallback ? false : (window.BoloVoiceManager?.isStrictAiMode?.() ?? true);
     const cacheKey = `${state.voice}::${text}`;
 
+    // Mode Suara Sendiri (Rekaman)
     if (state.voice === "custom") {
       if (window.BoloVoiceManager) {
         const customUrl = await window.BoloVoiceManager.getAudioUrl("custom", text);
@@ -599,6 +617,7 @@
           audioPlayer.play().catch(() => {
             state.isSpeaking = false;
             updateVoiceControlsUI();
+            if (!strictMode) speakLocal(text, rate);
           });
           return;
         }
@@ -613,6 +632,7 @@
       return;
     }
 
+    // Mode Suara AI (Cek Memori -> IndexedDB -> Fetch Gemini)
     if (audioCache[cacheKey]) {
       audioPlayer.src = audioCache[cacheKey];
       state.isSpeaking = true;
@@ -679,7 +699,7 @@
           showToast("⚠️ Suara AI belum diunduh / kuota penuh. Unduh dulu di 🎙️ Atur Suara.");
         }
       } else {
-        if (err.message && err.message.includes("429")) {
+        if (err.message && err.message.includes("429") && !allowFallback) {
           showToast("⚠️ Kuota suara AI penuh. Dialihkan ke Suara HP.");
         }
         speakLocal(text, rate);
@@ -687,7 +707,7 @@
     }
   }
 
-  window.BoloSpeakText = (text) => speakText(text);
+  window.BoloSpeakText = (text, opts = {}) => speakText(text, opts);
   window.BoloStopSpeech = stopSpeech;
 
   // ============================================================
@@ -731,9 +751,10 @@
     state.mascotMood = "happy";
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
-    if (state.voice === "local") {
-      speakText(`Halo ${profile.name}! Ayo kita belajar membaca bersama Bolo!`);
-    }
+    speakText(`Halo ${profile.name}! Selamat datang di Bolo Sinau! Ayo kita belajar membaca bersama!`, {
+      silentIfMissing: true,
+      allowFallback: state.voice === "local"
+    });
   }
 
   function openProfileModal(slotId, enterHomeAfter = false) {
@@ -791,6 +812,7 @@
       state.mascotMood = "happy";
       render();
       showToast(`🎉 Profil ${cleanName} siap digunakan!`);
+      speakText(`Halo ${cleanName}! Selamat datang di Bolo Sinau!`, { silentIfMissing: true });
     } else {
       render();
       showToast(`✅ Profil ${cleanName} berhasil diperbarui!`);
@@ -1127,17 +1149,13 @@
     if (day.hari === 30) {
       state.screen = "certificate";
       render();
-      if (state.voice === "local") {
-        speakText(`Selamat ${profile.name}! Kamu sudah lulus misi tiga puluh hari Bolo Sinau!`);
-      }
+      speakText(`Selamat ${profile.name}! Kamu sudah lulus misi tiga puluh hari Bolo Sinau!`, { silentIfMissing: true });
     } else {
       state.screen = "day_complete";
       state.mascotMood = "happy";
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
-      if (state.voice === "local") {
-        speakText(`Hore! Selamat ${profile.name}! Misi hari ke ${day.hari} selesai!`);
-      }
+      speakText(`Hore! Selamat ${profile.name}! Misi hari ke ${day.hari} selesai!`, { silentIfMissing: true });
     }
   }
 
@@ -1156,9 +1174,7 @@
       });
       playSfx("correct");
       render();
-      if (state.voice === "local") {
-        speakText(`Hore! Jawabanmu benar ${profile.name}! Hebat!`);
-      }
+      speakText(`Hore! Jawabanmu benar ${profile.name}! Hebat!`, { silentIfMissing: true });
     } else {
       state.wrongOptions = [...state.wrongOptions, idx];
       state.lastWrongIdx = idx;
@@ -1166,9 +1182,7 @@
       state.mascotLine = `Hampir tepat ${profile.name}! Yuk coba pilih kotak lainnya ya! 💪`;
       playSfx("wrong");
       render();
-      if (state.voice === "local") {
-        speakText("Ayo coba lagi, pasti bisa!");
-      }
+      speakText("Ayo coba lagi, pasti bisa!", { silentIfMissing: true });
     }
   }
 
@@ -1315,7 +1329,6 @@
         }
       },
       onLetterListUpdate(info) {
-        // Perbarui badge langkah (Langkah 1 / 3)
         const stepBadge = document.getElementById("writing-step-badge");
         if (stepBadge) {
           if (!state.ledGuideEnabled) {
@@ -1327,7 +1340,6 @@
           }
         }
 
-        // Perbarui strip pilihan huruf (untuk kata seperti BACA, MAKAN, dll.)
         const strip = document.getElementById("writing-word-strip");
         if (strip && info.letters.length > 1) {
           strip.innerHTML = info.letters
@@ -2060,7 +2072,6 @@
 
       return `
         <div class="space-y-3 flex-1 flex flex-col justify-between">
-          <!-- Bar Mode Papan, Lampu LED & Badge Langkah -->
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
               <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1">
@@ -2092,7 +2103,6 @@
             ${escapeHtml(activity.panduan)}
           </p>
 
-          <!-- Pilihan Warna Krayon & Ratakan -->
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
               <div class="flex items-center gap-1.5 px-1">
@@ -2124,7 +2134,6 @@
             }
           </div>
 
-          <!-- Area Papan Tulis (2 Layer Canvas: Panduan LED + Coretan Anak) -->
           <div
             class="relative border-[5px] ${boardBgStyle} rounded-3xl overflow-hidden min-h-[270px] sm:min-h-[320px] flex-1 shadow-inner select-none"
             style="touch-action: none;"
@@ -2141,16 +2150,8 @@
             `
             }
 
-            <canvas
-              id="guide-canvas"
-              class="absolute inset-0 w-full h-full pointer-events-none block"
-            ></canvas>
-
-            <canvas
-              id="tracing-canvas"
-              class="absolute inset-0 w-full h-full cursor-crosshair block"
-              style="touch-action: none;"
-            ></canvas>
+            <canvas id="guide-canvas" class="absolute inset-0 w-full h-full pointer-events-none block"></canvas>
+            <canvas id="tracing-canvas" class="absolute inset-0 w-full h-full cursor-crosshair block" style="touch-action: none;"></canvas>
           </div>
 
           <div id="draw-status" class="text-center text-xs sm:text-sm text-slate-500 font-bold">
@@ -2753,7 +2754,10 @@
         const p = getActiveProfile();
         const nama = p?.name?.trim() || "Bolo";
         const ortu = p?.parentName?.trim() ? `, kebanggaan ${p.parentName.trim()}` : "";
-        speakText(`Selamat ${nama}${ortu}! Kamu sudah lulus petualangan tiga puluh hari Bolo Sinau dan sekarang juara membaca dan menulis! Hebat sekali!`);
+        speakText(
+          `Selamat ${nama}${ortu}! Kamu sudah lulus petualangan tiga puluh hari Bolo Sinau dan sekarang juara membaca dan menulis! Hebat sekali!`,
+          { allowFallback: true }
+        );
       });
 
       document.getElementById("btn-cert-print")?.addEventListener("click", () => window.print());
@@ -2794,7 +2798,7 @@
 
         <div
           id="bolo-toast"
-          class="no-print ${state.toastMessage ? "" : "hidden"} fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white text-xs sm:text-sm font-extrabold px-5 py-3 rounded-2xl shadow-xl text-center max-w-[90vw] border-2 border-amber-400"
+          class="no-print ${state.toastMessage ? "" : "hidden"} fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] bg-slate-900/95 text-white text-xs sm:text-sm font-extrabold px-5 py-3 rounded-2xl shadow-xl text-center max-w-[90vw] border-2 border-amber-400"
         >
           ${escapeHtml(state.toastMessage)}
         </div>
