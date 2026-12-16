@@ -1,6 +1,6 @@
 // ============================================================
-// BOLO Sinau Moco Tulis - Metode Fonik + 5 Profil Anak Mandiri
-// Vanilla JS ES6 - Langsung jalan klik 2x index.html (tanpa server)
+// BOLO Sinau Moco Tulis - Metode Fonik + 5 Profil Anak
+// Upgrade: Pilihan Suara AI (Gemini TTS) + Ilustrasi Stiker HD
 // ============================================================
 
 (function () {
@@ -8,8 +8,21 @@
 
   const PROFILES_KEY = "bolo_profiles_v1";
   const ACTIVE_PROFILE_KEY = "bolo_active_profile_id";
+  const GEMINI_KEY_STORAGE = "gemini_api_key";
 
   const AVATARS = ["🦁", "🐰", "🐼", "🦊", "🐱", "🦖", "🦄", "🐻", "🚀", "🦋"];
+
+  const VOICES = [
+    { id: "local", name: "📱 Suara HP (Gratis & Cepat)" },
+    { id: "Kore", name: "👧 Kakak Ceria (AI)" },
+    { id: "Puck", name: "🤖 Robot Pintar (AI)" },
+    { id: "Leda", name: "📖 Bunda Pendongeng (AI)" },
+    { id: "Orus", name: "🤠 Kakak Petualang (AI)" },
+    { id: "Zephyr", name: "🧙‍♂️ Kakek Bijak (AI)" },
+    { id: "Aoede", name: "🧚‍♀️ Ibu Peri (AI)" },
+    { id: "Fenrir", name: "🐻 Paman Beruang (AI)" },
+    { id: "Charon", name: "🦸‍♂️ Ksatria (AI)" }
+  ];
 
   const SLOT_THEMES = [
     {
@@ -53,19 +66,28 @@
         return fallback;
       }
     },
+    getRaw(key, fallback = "") {
+      try {
+        const val = localStorage.getItem(key);
+        return val !== null ? val : fallback;
+      } catch {
+        return fallback;
+      }
+    },
     set(key, value) {
       try {
         localStorage.setItem(key, JSON.stringify(value));
-      } catch {
-        // Abaikan jika browser membatasi storage
-      }
+      } catch {}
+    },
+    setRaw(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch {}
     },
     remove(key) {
       try {
         localStorage.removeItem(key);
-      } catch {
-        // Abaikan
-      }
+      } catch {}
     }
   };
 
@@ -77,7 +99,129 @@
       .replace(/"/g, "&quot;");
 
   // ============================================================
-  // MANAJEMEN 5 PROFIL ANAK (LOCALSTORAGE TERPISAH PER ANAK)
+  // HELPER ILUSTRASI VEKTOR KARTUN HD (STIKER BESAR RAMAH ANAK)
+  // ============================================================
+  function emojiToVectorUrl(emoji) {
+    if (!emoji) return "";
+    const str = String(emoji).trim();
+    const hasZwj = str.indexOf("\u200d") !== -1;
+    const codePoints = [];
+    for (const ch of str) {
+      const cp = ch.codePointAt(0);
+      if (!hasZwj && cp === 0xfe0f) continue;
+      codePoints.push(cp.toString(16));
+    }
+    if (!codePoints.length) return "";
+    return `https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/${codePoints.join("-")}.svg`;
+  }
+
+  function renderIllustration(emoji, alt = "Ilustrasi", size = "lg") {
+    const url = emojiToVectorUrl(emoji);
+    const presets = {
+      xl: {
+        box: "w-36 h-36 sm:w-44 sm:h-44 rounded-[2.2rem] border-4 border-white shadow-xl bg-gradient-to-br from-sky-100 via-white to-amber-100 p-4",
+        img: "w-full h-full object-contain drop-shadow-md",
+        fallback: "text-7xl sm:text-8xl"
+      },
+      lg: {
+        box: "w-28 h-28 sm:w-36 sm:h-36 rounded-[1.8rem] border-4 border-white shadow-lg bg-gradient-to-br from-emerald-50 via-white to-amber-100 p-3.5",
+        img: "w-full h-full object-contain drop-shadow-md",
+        fallback: "text-6xl sm:text-7xl"
+      },
+      md: {
+        box: "w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-[3px] border-white shadow-md bg-gradient-to-br from-amber-50 to-sky-50 p-2",
+        img: "w-full h-full object-contain drop-shadow-sm",
+        fallback: "text-4xl"
+      },
+      sm: {
+        box: "w-12 h-12 rounded-2xl border-2 border-white shadow-sm bg-white/90 p-1.5",
+        img: "w-full h-full object-contain",
+        fallback: "text-2xl"
+      }
+    };
+
+    const p = presets[size] || presets.lg;
+
+    return `
+      <div class="inline-flex items-center justify-center shrink-0 relative ${p.box}">
+        ${
+          url
+            ? `<img src="${url}" alt="${escapeHtml(alt)}" loading="lazy" class="${p.img}" onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';" />`
+            : ""
+        }
+        <span style="${url ? "display:none;" : "display:flex;"}" class="items-center justify-center ${p.fallback} leading-none select-none">
+          ${emoji}
+        </span>
+      </div>
+    `;
+  }
+
+  // ============================================================
+  // HELPER AUDIO PCM KE WAV (UNTUK GEMINI AI TTS)
+  // ============================================================
+  function base64ToArrayBuffer(base64) {
+    const binaryString = window.atob(base64);
+    const len = binaryString.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+      bytes[i] = binaryString.charCodeAt(i);
+    }
+    return bytes.buffer;
+  }
+
+  function pcmToWav(pcmData, sampleRate) {
+    const numChannels = 1;
+    const bytesPerSample = 2;
+    const blockAlign = numChannels * bytesPerSample;
+    const byteRate = sampleRate * blockAlign;
+    const dataSize = pcmData.byteLength;
+
+    const buffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buffer);
+
+    const writeString = (v, offset, str) => {
+      for (let i = 0; i < str.length; i++) {
+        v.setUint8(offset + i, str.charCodeAt(i));
+      }
+    };
+
+    writeString(view, 0, "RIFF");
+    view.setUint32(4, 36 + dataSize, true);
+    writeString(view, 8, "WAVE");
+    writeString(view, 12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, numChannels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, byteRate, true);
+    view.setUint16(32, blockAlign, true);
+    view.setUint16(34, bytesPerSample * 8, true);
+    writeString(view, 36, "data");
+    view.setUint32(40, dataSize, true);
+
+    const pcmArray = new Uint8Array(pcmData);
+    const outArray = new Uint8Array(buffer, 44);
+    outArray.set(pcmArray);
+
+    return buffer;
+  }
+
+  function getVoicePromptPrefix(voiceId) {
+    switch (voiceId) {
+      case "Fenrir": return "Bacakan dengan suara paman beruang yang ramah, hangat, dan lucu untuk anak: ";
+      case "Puck": return "Bacakan dengan suara robot pintar yang ceria dan seru untuk anak: ";
+      case "Kore": return "Bacakan dengan suara kakak perempuan yang ceria, lembut, dan semangat untuk anak: ";
+      case "Aoede": return "Bacakan dengan suara ibu peri yang lembut dan ajaib untuk anak: ";
+      case "Leda": return "Bacakan dengan intonasi bunda pendongeng yang ramah dan menyenangkan: ";
+      case "Orus": return "Bacakan dengan suara kakak petualang yang enerjik dan ramah anak: ";
+      case "Zephyr": return "Bacakan dengan suara kakek bijak yang sabar dan hangat: ";
+      case "Charon": return "Bacakan dengan suara ksatria yang gagah namun ramah untuk anak: ";
+      default: return "Bacakan dengan suara ramah dan jelas untuk anak belajar membaca: ";
+    }
+  }
+
+  // ============================================================
+  // MANAJEMEN 5 PROFIL ANAK
   // ============================================================
   function createEmptySlot(slotNumber) {
     return {
@@ -105,7 +249,6 @@
       }));
     }
 
-    // Buat 5 slot baru + migrasi otomatis data lama (jika ada) ke Slot 1
     const slots = [1, 2, 3, 4, 5].map(createEmptySlot);
     const oldDays = storage.get("bolo_completed_days", []);
     const oldStars = storage.get("bolo_stars", 0);
@@ -178,9 +321,7 @@
         const notes = [523.25, 659.25, 783.99, 1046.5];
         notes.forEach((n, i) => playTone(n, now + i * 0.11, 0.28, "triangle", 0.16));
       }
-    } catch {
-      // Abaikan jika browser belum mengizinkan audio
-    }
+    } catch {}
   }
 
   // ============================================================
@@ -241,11 +382,15 @@
   const state = {
     profiles: initialProfiles,
     activeProfileId: validSavedActive,
+    apiKey: storage.getRaw(GEMINI_KEY_STORAGE, ""),
+    voice: storage.get("bolo_voice", "local"),
+    isSpeaking: false,
+    isTtsLoading: false,
     freeMode: storage.get("bolo_free_mode", false),
     sfxEnabled: storage.get("bolo_sfx", true),
     screen: "profiles", // "profiles" | "home" | "mission" | "day_complete" | "certificate"
     currentActivityIndex: 0,
-    mascotMood: "idle", // "idle" | "happy"
+    mascotMood: "idle",
     mascotLine: "Halo Bolo! Ayo main dan belajar bunyi huruf bareng aku!",
     wrongOptions: [],
     quizSolved: false,
@@ -256,17 +401,194 @@
     blendedRevealed: false,
     lastEarnedBonus: 50,
     showParentTips: false,
-    // Modal Tambah/Edit Profil
+    // Modal Profil
     editingSlotId: null,
     formName: "",
     formParentName: "",
     formAvatar: "🦁",
-    openHomeAfterSave: false
+    openHomeAfterSave: false,
+    // Modal API Key
+    isKeyModalOpen: false,
+    tempKeyInput: ""
   };
 
   let toastTimer = null;
   let canvasCleanup = null;
   let blendingTimers = [];
+  let ttsAbortController = null;
+  const audioCache = {};
+  const audioPlayer = new Audio();
+
+  audioPlayer.addEventListener("ended", () => {
+    state.isSpeaking = false;
+    updateVoiceControlsUI();
+  });
+  audioPlayer.addEventListener("error", () => {
+    state.isSpeaking = false;
+    updateVoiceControlsUI();
+  });
+
+  // ============================================================
+  // ENGINE SUARA (GEMINI AI TTS + FALLBACK SUARA HP NATURAL)
+  // ============================================================
+  function clearBlendingTimers() {
+    blendingTimers.forEach((id) => clearTimeout(id));
+    blendingTimers = [];
+  }
+
+  function updateVoiceControlsUI() {
+    const playBtn = document.getElementById("btn-voice-bar-play");
+    if (playBtn) {
+      if (state.isSpeaking) {
+        playBtn.className = "btn-3d bg-rose-500 hover:bg-rose-600 text-white px-4 py-2 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer animate-pulse shrink-0";
+        playBtn.innerHTML = `<i class="fa-solid fa-stop-circle"></i> Berhenti`;
+      } else if (state.isTtsLoading) {
+        playBtn.className = "btn-3d bg-sky-500 text-white px-4 py-2 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 opacity-75 shrink-0";
+        playBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Memuat Suara...`;
+      } else {
+        playBtn.className = "btn-3d btn-3d-emerald px-4 py-2 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0";
+        playBtn.innerHTML = `<i class="fa-solid fa-volume-high"></i> Dengarkan`;
+      }
+    }
+  }
+
+  function stopSpeech() {
+    clearBlendingTimers();
+    if (ttsAbortController) {
+      ttsAbortController.abort();
+      ttsAbortController = null;
+    }
+    try {
+      audioPlayer.pause();
+      audioPlayer.currentTime = 0;
+    } catch {}
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    state.isSpeaking = false;
+    state.isTtsLoading = false;
+    updateVoiceControlsUI();
+  }
+
+  function speakLocal(text, rate = 0.88) {
+    if (!text || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(String(text));
+    utterance.lang = "id-ID";
+    utterance.rate = rate;
+    utterance.pitch = 1.06;
+
+    // Pilih suara Bahasa Indonesia terbaik (utamakan Google Bahasa Indonesia)
+    const voices = window.speechSynthesis.getVoices();
+    const bestIdVoice =
+      voices.find((v) => v.lang.toLowerCase().startsWith("id") && /google/i.test(v.name)) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith("id"));
+    if (bestIdVoice) utterance.voice = bestIdVoice;
+
+    state.isSpeaking = true;
+    updateVoiceControlsUI();
+    utterance.onend = () => {
+      state.isSpeaking = false;
+      updateVoiceControlsUI();
+    };
+    utterance.onerror = () => {
+      state.isSpeaking = false;
+      updateVoiceControlsUI();
+    };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  async function fetchGeminiAudio(textToRead, voiceId, signal) {
+    const key = state.apiKey.trim();
+    const payload = {
+      contents: [{ parts: [{ text: `${getVoicePromptPrefix(voiceId)}${textToRead}` }] }],
+      generationConfig: {
+        responseModalities: ["AUDIO"],
+        speechConfig: {
+          voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceId } }
+        }
+      },
+      model: "gemini-2.5-flash-preview-tts"
+    };
+
+    let url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${key}`;
+    let res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal
+    });
+
+    if (!res.ok) {
+      if (res.status === 429) throw new Error("429");
+      url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
+      res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal
+      });
+      if (!res.ok) {
+        if (res.status === 429) throw new Error("429");
+        throw new Error("Gagal memuat suara AI.");
+      }
+    }
+
+    const data = await res.json();
+    const audioData = data.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+    if (!audioData || !audioData.data) throw new Error("Data suara kosong.");
+
+    const sampleRateMatch = audioData.mimeType?.match(/rate=(\d+)/);
+    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
+    const pcmBuffer = base64ToArrayBuffer(audioData.data);
+    const wavBuffer = pcmToWav(pcmBuffer, sampleRate);
+    const blob = new Blob([wavBuffer], { type: "audio/wav" });
+    return URL.createObjectURL(blob);
+  }
+
+  async function speakText(text, options = {}) {
+    const { rate = 0.88, forceLocal = false } = options;
+    if (!text) return;
+
+    stopSpeech();
+
+    const useGemini = !forceLocal && state.voice !== "local" && state.apiKey.trim() !== "";
+    if (!useGemini) {
+      speakLocal(text, rate);
+      return;
+    }
+
+    const cacheKey = `${state.voice}::${text}`;
+    if (audioCache[cacheKey]) {
+      audioPlayer.src = audioCache[cacheKey];
+      state.isSpeaking = true;
+      updateVoiceControlsUI();
+      audioPlayer.play().catch(() => speakLocal(text, rate));
+      return;
+    }
+
+    state.isTtsLoading = true;
+    updateVoiceControlsUI();
+    ttsAbortController = new AbortController();
+
+    try {
+      const audioUrl = await fetchGeminiAudio(text, state.voice, ttsAbortController.signal);
+      audioCache[cacheKey] = audioUrl;
+      state.isTtsLoading = false;
+      state.isSpeaking = true;
+      updateVoiceControlsUI();
+      audioPlayer.src = audioUrl;
+      audioPlayer.play().catch(() => speakLocal(text, rate));
+    } catch (err) {
+      state.isTtsLoading = false;
+      updateVoiceControlsUI();
+      if (err.name === "AbortError") return;
+      if (err.message && err.message.includes("429")) {
+        showToast("⚠️ Kuota suara AI penuh (batas per menit). Dialihkan ke Suara HP.");
+      }
+      speakLocal(text, rate);
+    }
+  }
 
   // ============================================================
   // HELPER PROFIL AKTIF
@@ -388,30 +710,8 @@
   }
 
   // ============================================================
-  // SPEECH ENGINE
+  // HELPER DATA AKTIVITAS
   // ============================================================
-  function clearBlendingTimers() {
-    blendingTimers.forEach((id) => clearTimeout(id));
-    blendingTimers = [];
-  }
-
-  function stopSpeech() {
-    clearBlendingTimers();
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-  }
-
-  function speakText(text, rate = 0.84) {
-    if (!text || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(String(text));
-    utterance.lang = "id-ID";
-    utterance.rate = rate;
-    utterance.pitch = 1.2;
-    window.speechSynthesis.speak(utterance);
-  }
-
   function getCurrentDay() {
     const list = window.MISI_30_HARI || [];
     const profile = getActiveProfile();
@@ -437,7 +737,7 @@
       return activity.audioText || `Bunyi huruf ini adalah ${activity.bunyi}. ${activity.kata}.`;
     }
     if (activity.tipe === "blending") {
-      return "Ayo gabungkan bunyinya! Ketuk balok huruf satu per satu, lalu tekan tombol gabungkan bunyi.";
+      return activity.audioHasil || `Ayo gabungkan bunyi menjadi ${activity.hasil}.`;
     }
     if (activity.tipe === "tulis") {
       return `Ayo menulis ${activity.huruf}. Ikuti bayangannya pelan-pelan ya!`;
@@ -453,7 +753,7 @@
     const childName = profile?.name || "Bolo";
     if (!activity) return;
     if (activity.tipe === "fonem" || activity.tipe === "suara-gambar") {
-      state.mascotLine = `Ayo ${childName}, ketuk kartu hurufnya dan tirukan bunyi "${activity.bunyi}" seperti "${activity.kata}"!`;
+      state.mascotLine = `Ayo ${childName}, ketuk kartu huruf atau gambarnya dan tirukan bunyi "${activity.bunyi}" seperti "${activity.kata}"!`;
     } else if (activity.tipe === "blending") {
       state.mascotLine = `Ketuk tiap balok huruf dari kiri ke kanan, lalu tekan "Gabungkan Bunyi" ya ${childName}!`;
     } else if (activity.tipe === "tulis") {
@@ -477,7 +777,7 @@
       state.toastMessage = "";
       const el = document.getElementById("bolo-toast");
       if (el) el.classList.add("hidden");
-    }, 2800);
+    }, 3000);
   }
 
   function highlightTargetSound(word, target) {
@@ -492,16 +792,13 @@
   }
 
   // ============================================================
-  // SVG MASKOT BOLO EKSPRESIF
+  // SVG MASKOT BOLO
   // ============================================================
   function getMascotSVG(mood = "idle") {
     const isHappy = mood === "happy";
     return `
       <svg viewBox="0 0 130 130" class="w-full h-full drop-shadow-lg">
-        ${isHappy ? `
-          <text x="8" y="26" font-size="16">✨</text>
-          <text x="104" y="28" font-size="16">⭐</text>
-        ` : ""}
+        ${isHappy ? `<text x="8" y="26" font-size="16">✨</text><text x="104" y="28" font-size="16">⭐</text>` : ""}
         <circle cx="20" cy="68" r="11" fill="#f59e0b" stroke="#ffffff" stroke-width="3.5"/>
         <circle cx="110" cy="68" r="11" fill="#f59e0b" stroke="#ffffff" stroke-width="3.5"/>
         <circle cx="65" cy="68" r="48" fill="#fbbf24" stroke="#ffffff" stroke-width="4.5"/>
@@ -510,23 +807,23 @@
         <rect x="62" y="16" width="6" height="10" rx="3" fill="#f43f5e"/>
         <ellipse cx="65" cy="16" rx="16" ry="4.5" fill="#facc15" stroke="#ea580c" stroke-width="2"/>
         <circle cx="65" cy="16" r="4.5" fill="#ef4444"/>
-        ${isHappy ? `
-          <path d="M39 65 Q47 55 55 65" stroke="#1e293b" stroke-width="5" stroke-linecap="round" fill="none"/>
-          <path d="M75 65 Q83 55 91 65" stroke="#1e293b" stroke-width="5" stroke-linecap="round" fill="none"/>
-        ` : `
-          <circle cx="47" cy="63" r="7.5" fill="#1e293b"/>
-          <circle cx="83" cy="63" r="7.5" fill="#1e293b"/>
-          <circle cx="44" cy="60" r="2.8" fill="#ffffff"/>
-          <circle cx="80" cy="60" r="2.8" fill="#ffffff"/>
-        `}
+        ${
+          isHappy
+            ? `<path d="M39 65 Q47 55 55 65" stroke="#1e293b" stroke-width="5" stroke-linecap="round" fill="none"/>
+               <path d="M75 65 Q83 55 91 65" stroke="#1e293b" stroke-width="5" stroke-linecap="round" fill="none"/>`
+            : `<circle cx="47" cy="63" r="7.5" fill="#1e293b"/>
+               <circle cx="83" cy="63" r="7.5" fill="#1e293b"/>
+               <circle cx="44" cy="60" r="2.8" fill="#ffffff"/>
+               <circle cx="80" cy="60" r="2.8" fill="#ffffff"/>`
+        }
         <ellipse cx="35" cy="75" rx="7.5" ry="4.5" fill="#fb7185" opacity="0.7"/>
         <ellipse cx="95" cy="75" rx="7.5" ry="4.5" fill="#fb7185" opacity="0.7"/>
-        ${isHappy ? `
-          <path d="M48 77 Q65 98 82 77 Z" fill="#e11d48" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
-          <path d="M56 85 Q65 92 74 85" fill="#fda4af"/>
-        ` : `
-          <path d="M50 78 Q65 93 80 78" stroke="#1e293b" stroke-width="5" stroke-linecap="round" fill="none"/>
-        `}
+        ${
+          isHappy
+            ? `<path d="M48 77 Q65 98 82 77 Z" fill="#e11d48" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+               <path d="M56 85 Q65 92 74 85" fill="#fda4af"/>`
+            : `<path d="M50 78 Q65 93 80 78" stroke="#1e293b" stroke-width="5" stroke-linecap="round" fill="none"/>`
+        }
       </svg>
     `;
   }
@@ -552,7 +849,7 @@
     }
 
     const soundText = activity.bunyiPotongan?.[tileIndex] || activity.potongan[tileIndex];
-    speakText(soundText, 0.78);
+    speakText(soundText, { rate: 0.8 });
   }
 
   function runFullBlending() {
@@ -564,20 +861,25 @@
     const tiles = document.querySelectorAll("[data-blend-tile]");
     tiles.forEach((el) => el.classList.remove("blend-block-active"));
 
-    const stepMs = 620;
+    const usingAiVoice = state.voice !== "local" && state.apiKey.trim() !== "";
+    const stepMs = usingAiVoice ? 420 : 620;
+
     activity.potongan.forEach((part, idx) => {
       const t = setTimeout(() => {
         tiles.forEach((el) => el.classList.remove("blend-block-active"));
         const tileEl = document.querySelector(`[data-blend-tile="${idx}"]`);
         if (tileEl) tileEl.classList.add("blend-block-active");
         playSfx("pop");
-        const soundText = activity.bunyiPotongan?.[idx] || part;
-        speakText(soundText, 0.85);
+        // Untuk Suara HP, ucapkan tiap potongan; untuk AI voice, hemat kuota dengan 1 ucapan utuh di akhir
+        if (!usingAiVoice) {
+          const soundText = activity.bunyiPotongan?.[idx] || part;
+          speakLocal(soundText, 0.85);
+        }
       }, idx * stepMs);
       blendingTimers.push(t);
     });
 
-    const finalDelay = activity.potongan.length * stepMs + 220;
+    const finalDelay = activity.potongan.length * stepMs + 200;
     const finalTimer = setTimeout(() => {
       tiles.forEach((el) => el.classList.remove("blend-block-active"));
       state.blendedRevealed = true;
@@ -603,7 +905,7 @@
         mascotAvatar.innerHTML = getMascotSVG("happy");
       }
 
-      speakText(activity.audioHasil || activity.hasil, 0.85);
+      speakText(activity.audioHasil || activity.hasil);
     }, finalDelay);
     blendingTimers.push(finalTimer);
   }
@@ -743,6 +1045,25 @@
       render();
       speakText("Ayo coba lagi, pasti bisa!");
     }
+  }
+
+  function handleVoiceChange(newVoiceId) {
+    stopSpeech();
+    state.voice = newVoiceId;
+    storage.set("bolo_voice", newVoiceId);
+
+    if (newVoiceId !== "local" && !state.apiKey.trim()) {
+      state.tempKeyInput = state.apiKey;
+      state.isKeyModalOpen = true;
+      render();
+      showToast("🔑 Masukkan API Key Gemini dulu agar Suara AI bisa aktif!");
+      return;
+    }
+
+    playSfx("pop");
+    const chosen = VOICES.find((v) => v.id === newVoiceId);
+    showToast(`🎙️ Suara diganti ke: ${chosen ? chosen.name : newVoiceId}`);
+    render();
   }
 
   function toggleFreeMode() {
@@ -917,6 +1238,7 @@
     const profile = getActiveProfile();
     const onProfilesScreen = state.screen === "profiles";
     const filledCount = state.profiles.filter((p) => p.isFilled).length;
+    const hasKey = state.apiKey.trim() !== "";
 
     return `
       <header class="no-print flex flex-wrap items-center justify-between gap-3 mb-6 bg-white/90 backdrop-blur-md rounded-3xl px-4 py-3 shadow-md border-2 border-white">
@@ -926,11 +1248,15 @@
           class="flex items-center gap-3 text-left group cursor-pointer"
           title="${onProfilesScreen ? "Pilih Profil Anak" : "Kembali ke Peta Petualangan"}"
         >
-          <img
-            src="./icon.png"
-            alt="Logo BOLO"
-            class="w-12 h-12 rounded-2xl object-cover shadow-md border-2 border-white shrink-0"
-          />
+          <div class="w-12 h-12 rounded-2xl overflow-hidden shadow-md border-2 border-white bg-amber-400 flex items-center justify-center shrink-0">
+            <img
+              src="./icon.png"
+              alt="Logo BOLO"
+              class="w-full h-full object-cover"
+              onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='block';"
+            />
+            <span style="display:none;" class="text-2xl">🎈</span>
+          </div>
           <div>
             <h1 class="font-fredoka text-lg sm:text-2xl font-bold text-emerald-600 leading-none group-hover:text-emerald-500 transition">
               BOLO Sinau
@@ -942,9 +1268,26 @@
         </button>
 
         <div class="flex items-center flex-wrap gap-2 ml-auto">
-          ${onProfilesScreen || !profile ? `
-            <div class="bg-emerald-50 border-2 border-emerald-200 text-emerald-700 px-3.5 py-1.5 rounded-2xl font-extrabold text-xs sm:text-sm">
-              👨‍👩‍👧‍👦 ${filledCount} / 5 Profil Aktif
+          <!-- Tombol API Key Gemini untuk Suara AI -->
+          <button
+            id="btn-open-apikey"
+            type="button"
+            class="px-3 h-9 rounded-2xl border-2 text-xs font-extrabold flex items-center gap-1.5 btn-3d cursor-pointer ${
+              hasKey
+                ? "bg-emerald-50 border-emerald-300 text-emerald-700"
+                : "bg-amber-50 border-amber-300 text-amber-800"
+            }"
+            title="Pengaturan API Key Gemini untuk Suara AI"
+          >
+            <i class="fa-solid fa-key"></i>
+            <span class="hidden sm:inline">${hasKey ? "Suara AI Aktif" : "API Suara AI"}</span>
+          </button>
+
+          ${
+            onProfilesScreen || !profile
+              ? `
+            <div class="bg-sky-50 border-2 border-sky-200 text-sky-700 px-3 py-1.5 rounded-2xl font-extrabold text-xs">
+              👨‍👩‍👧‍👦 ${filledCount}/5 Profil
             </div>
             <button
               id="btn-toggle-sfx"
@@ -953,13 +1296,13 @@
                 state.sfxEnabled
                   ? "bg-sky-100 border-sky-200 text-sky-600"
                   : "bg-slate-100 border-slate-200 text-slate-400"
-              } flex items-center justify-center text-sm btn-3d"
+              } flex items-center justify-center text-sm btn-3d cursor-pointer"
               title="${state.sfxEnabled ? "Matikan Efek Suara" : "Nyalakan Efek Suara"}"
             >
               <i class="fa-solid ${state.sfxEnabled ? "fa-volume-high" : "fa-volume-xmark"}"></i>
             </button>
-          ` : `
-            <!-- Tombol Ganti Profil Anak -->
+          `
+              : `
             <button
               id="btn-switch-profile"
               type="button"
@@ -967,17 +1310,15 @@
               title="Ganti Profil Anak"
             >
               <span class="text-lg leading-none">${profile.avatar}</span>
-              <span class="max-w-[100px] sm:max-w-[140px] truncate">${escapeHtml(profile.name)}</span>
+              <span class="max-w-[90px] sm:max-w-[130px] truncate">${escapeHtml(profile.name)}</span>
               <i class="fa-solid fa-repeat text-[10px] text-emerald-600"></i>
             </button>
 
-            <!-- Counter Bintang Anak Aktif -->
             <div class="bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-300 text-amber-800 px-3 py-1.5 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center gap-1 shadow-sm">
               <span class="text-base">⭐</span>
               <span>${profile.starCount}</span>
             </div>
 
-            <!-- Toggle Efek Suara -->
             <button
               id="btn-toggle-sfx"
               type="button"
@@ -985,17 +1326,16 @@
                 state.sfxEnabled
                   ? "bg-sky-100 border-sky-200 text-sky-600"
                   : "bg-slate-100 border-slate-200 text-slate-400"
-              } flex items-center justify-center text-sm btn-3d"
+              } flex items-center justify-center text-sm btn-3d cursor-pointer"
               title="${state.sfxEnabled ? "Matikan Efek Suara" : "Nyalakan Efek Suara"}"
             >
               <i class="fa-solid ${state.sfxEnabled ? "fa-volume-high" : "fa-volume-xmark"}"></i>
             </button>
 
-            <!-- Mode Bebas (Orang Tua) -->
             <button
               id="btn-toggle-freemode"
               type="button"
-              class="px-3 h-9 rounded-2xl border-2 text-xs font-extrabold flex items-center gap-1.5 btn-3d ${
+              class="px-3 h-9 rounded-2xl border-2 text-xs font-extrabold flex items-center gap-1.5 btn-3d cursor-pointer ${
                 state.freeMode
                   ? "bg-violet-100 border-violet-300 text-violet-700"
                   : "bg-slate-100 border-slate-200 text-slate-600"
@@ -1006,16 +1346,16 @@
               <span class="hidden sm:inline">${state.freeMode ? "Bebas" : "Runtut"}</span>
             </button>
 
-            <!-- Reset Progres Anak Aktif -->
             <button
               id="btn-restart"
               type="button"
-              class="w-9 h-9 rounded-2xl bg-rose-50 border-2 border-rose-200 text-rose-500 hover:bg-rose-100 flex items-center justify-center text-sm btn-3d"
+              class="w-9 h-9 rounded-2xl bg-rose-50 border-2 border-rose-200 text-rose-500 hover:bg-rose-100 flex items-center justify-center text-sm btn-3d cursor-pointer"
               title="Ulangi Progres ${escapeHtml(profile.name)} dari Hari 1"
             >
               <i class="fa-solid fa-rotate-left"></i>
             </button>
-          `}
+          `
+          }
         </div>
       </header>
     `;
@@ -1046,9 +1386,7 @@
               </div>
               <div>
                 <h3 class="font-fredoka text-lg font-bold text-slate-700">Buat Profil Baru</h3>
-                <p class="text-xs font-bold text-slate-400 mt-0.5">
-                  Isi nama anak & orang tua
-                </p>
+                <p class="text-xs font-bold text-slate-400 mt-0.5">Isi nama anak & orang tua</p>
               </div>
             </button>
           `;
@@ -1060,7 +1398,6 @@
 
         return `
           <div class="toy-card bg-gradient-to-b ${theme.softBg} border-[3px] ${theme.ring} rounded-[2rem] p-5 flex flex-col justify-between min-h-[250px] relative">
-            <!-- Baris Atas: Nomor Slot + Edit/Hapus -->
             <div class="flex items-center justify-between gap-2">
               <span class="text-[10px] font-black px-2.5 py-1 rounded-full ${theme.badge}">
                 ANAK ${slot.id} ${isLastActive ? "• AKTIF" : ""}
@@ -1085,20 +1422,16 @@
               </div>
             </div>
 
-            <!-- Avatar, Nama Anak & Nama Orang Tua -->
-            <div class="text-center my-3 space-y-1">
-              <div class="w-20 h-20 mx-auto rounded-full bg-white border-4 border-white shadow-md flex items-center justify-center text-5xl">
-                ${slot.avatar}
-              </div>
-              <h3 class="font-fredoka text-xl font-bold text-slate-800 truncate pt-1" title="${escapeHtml(slot.name)}">
+            <div class="text-center my-3 space-y-1.5 flex flex-col items-center">
+              ${renderIllustration(slot.avatar, slot.name, "md")}
+              <h3 class="font-fredoka text-xl font-bold text-slate-800 truncate w-full pt-1" title="${escapeHtml(slot.name)}">
                 ${escapeHtml(slot.name)}
               </h3>
-              <p class="text-xs font-extrabold text-slate-500 truncate" title="${escapeHtml(slot.parentName)}">
+              <p class="text-xs font-extrabold text-slate-500 truncate w-full" title="${escapeHtml(slot.parentName)}">
                 👨‍👩‍👧 ${slot.parentName ? `Ortu: ${escapeHtml(slot.parentName)}` : "Ortu: (belum diisi)"}
               </p>
             </div>
 
-            <!-- Progres & Bintang Mandiri -->
             <div class="space-y-2 mb-3">
               <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-600">
                 <span>📚 ${doneCount}/${totalMissions} Hari</span>
@@ -1109,7 +1442,6 @@
               </div>
             </div>
 
-            <!-- Tombol Masuk Profil -->
             <button
               type="button"
               data-select-slot="${slot.id}"
@@ -1124,7 +1456,6 @@
 
     return `
       <div class="space-y-6 card-enter">
-        <!-- Banner Sambutan Pilih Profil -->
         <div class="bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 rounded-[2rem] p-5 sm:p-7 text-white shadow-xl border-4 border-white/80 flex flex-col sm:flex-row items-center gap-5 relative overflow-hidden">
           <div class="absolute -right-8 -top-8 w-40 h-40 bg-white/10 rounded-full pointer-events-none"></div>
           <div class="w-24 h-24 sm:w-28 sm:h-28 shrink-0 bolo-idle relative z-10">
@@ -1143,7 +1474,6 @@
           </div>
         </div>
 
-        <!-- Grid 5 Profil Anak -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           ${cardsHtml}
         </div>
@@ -1152,7 +1482,7 @@
   }
 
   // ============================================================
-  // RENDER MODAL TAMBAH / EDIT PROFIL ANAK
+  // RENDER MODAL TAMBAH / EDIT PROFIL & MODAL API KEY
   // ============================================================
   function renderProfileModal() {
     if (state.editingSlotId === null) return "";
@@ -1164,13 +1494,13 @@
       <button
         type="button"
         data-pick-avatar="${av}"
-        class="w-12 h-12 rounded-2xl text-2xl flex items-center justify-center border-2 transition cursor-pointer ${
+        class="w-12 h-12 rounded-2xl text-2xl flex items-center justify-center border-2 transition cursor-pointer p-1.5 ${
           state.formAvatar === av
             ? "bg-amber-100 border-amber-400 ring-4 ring-amber-200 scale-110"
             : "bg-slate-50 border-slate-200 hover:bg-slate-100"
         }"
       >
-        ${av}
+        <img src="${emojiToVectorUrl(av)}" alt="${av}" class="w-full h-full object-contain" onerror="this.replaceWith(document.createTextNode('${av}'))" />
       </button>
     `
     ).join("");
@@ -1187,32 +1517,19 @@
                 ${isNew ? "Buat Profil Anak Baru" : "Edit Profil Anak"}
               </h3>
             </div>
-            <button
-              id="btn-close-modal"
-              type="button"
-              class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-black flex items-center justify-center cursor-pointer"
-              title="Tutup"
-            >
+            <button id="btn-close-modal" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-black flex items-center justify-center cursor-pointer">
               ✕
             </button>
           </div>
 
           <form id="profile-modal-form" class="space-y-4">
-            <!-- Pilih Avatar -->
             <div class="space-y-2">
-              <label class="block text-xs font-black text-slate-600 uppercase tracking-wider">
-                Pilih Gambar Avatar Lucu
-              </label>
-              <div class="grid grid-cols-5 gap-2 justify-items-center">
-                ${avatarsHtml}
-              </div>
+              <label class="block text-xs font-black text-slate-600 uppercase tracking-wider">Pilih Avatar Lucu</label>
+              <div class="grid grid-cols-5 gap-2 justify-items-center">${avatarsHtml}</div>
             </div>
 
-            <!-- Nama Anak -->
             <div class="space-y-1.5">
-              <label for="modal-child-name" class="block text-xs font-black text-slate-600 uppercase tracking-wider">
-                Nama Anak *
-              </label>
+              <label for="modal-child-name" class="block text-xs font-black text-slate-600 uppercase tracking-wider">Nama Anak *</label>
               <input
                 id="modal-child-name"
                 type="text"
@@ -1224,11 +1541,8 @@
               />
             </div>
 
-            <!-- Nama Orang Tua / Pendamping -->
             <div class="space-y-1.5">
-              <label for="modal-parent-name" class="block text-xs font-black text-slate-600 uppercase tracking-wider">
-                Nama Orang Tua / Pendamping
-              </label>
+              <label for="modal-parent-name" class="block text-xs font-black text-slate-600 uppercase tracking-wider">Nama Orang Tua / Pendamping</label>
               <input
                 id="modal-parent-name"
                 type="text"
@@ -1237,28 +1551,52 @@
                 value="${escapeHtml(state.formParentName)}"
                 class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-sky-400 focus:ring-4 focus:ring-sky-100 focus:outline-none font-bold text-slate-800"
               />
-              <p class="text-[11px] text-slate-400 font-bold">
-                Nama orang tua akan tampil di beranda & Sertifikat Wisuda 30 Hari.
-              </p>
             </div>
 
-            <!-- Tombol Simpan / Batal -->
             <div class="flex items-center gap-3 pt-2">
-              <button
-                id="btn-cancel-modal"
-                type="button"
-                class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-600 font-extrabold text-sm px-5 py-3 rounded-2xl flex-1 cursor-pointer"
-              >
+              <button id="btn-cancel-modal" type="button" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-600 font-extrabold text-sm px-5 py-3 rounded-2xl flex-1 cursor-pointer">
                 Batal
               </button>
-              <button
-                type="submit"
-                class="btn-3d btn-3d-emerald font-fredoka font-bold text-base px-5 py-3 rounded-2xl flex-[1.6] cursor-pointer"
-              >
+              <button type="submit" class="btn-3d btn-3d-emerald font-fredoka font-bold text-base px-5 py-3 rounded-2xl flex-[1.6] cursor-pointer">
                 ${isNew ? "🚀 Simpan & Mulai!" : "💾 Simpan Profil"}
               </button>
             </div>
           </form>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderApiKeyModal() {
+    if (!state.isKeyModalOpen) return "";
+
+    return `
+      <div class="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="toy-card bg-white rounded-[2rem] p-6 w-full max-w-md space-y-4 card-enter border-sky-300">
+          <div class="flex items-center justify-between">
+            <h3 class="font-fredoka text-xl font-bold text-slate-800">🔑 API Key Suara AI (Gemini)</h3>
+            <button id="btn-close-keymodal" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-black flex items-center justify-center cursor-pointer">
+              ✕
+            </button>
+          </div>
+          <p class="text-xs text-slate-600 font-semibold leading-relaxed">
+            Tempel <strong>API Key Gemini</strong> agar BOLO bisa memakai 8 pilihan suara AI yang ekspresif (Kakak Ceria, Robot Pintar, Bunda Pendongeng, dll.). Key disimpan aman hanya di perangkat ini.
+          </p>
+          <input
+            id="input-gemini-key"
+            type="password"
+            placeholder="AIzaSy..."
+            value="${escapeHtml(state.tempKeyInput)}"
+            class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-sky-400 focus:outline-none font-mono text-sm"
+          />
+          <div class="flex gap-2.5 pt-1">
+            <button id="btn-delete-key" type="button" class="btn-3d bg-slate-100 text-slate-600 font-extrabold text-xs px-4 py-3 rounded-2xl flex-1 cursor-pointer">
+              Hapus Key
+            </button>
+            <button id="btn-save-key" type="button" class="btn-3d btn-3d-sky font-fredoka font-bold text-sm px-5 py-3 rounded-2xl flex-[2] cursor-pointer">
+              💾 Simpan Kunci
+            </button>
+          </div>
         </div>
       </div>
     `;
@@ -1312,23 +1650,23 @@
             <div
               data-day-idx="${idx}"
               data-accessible="${isAccessible}"
-              class="day-card border-[3px] p-3 rounded-3xl flex flex-col justify-between text-center min-h-[136px] ${cardClass}"
+              class="day-card border-[3px] p-3 rounded-3xl flex flex-col justify-between items-center text-center min-h-[155px] ${cardClass}"
             >
-              <div class="flex justify-between items-center gap-1">
+              <div class="flex justify-between items-center gap-1 w-full">
                 <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${pillClass}">
                   HARI ${item.hari}
                 </span>
                 ${statusBadge}
               </div>
 
-              <div class="my-2">
-                <span class="text-3xl sm:text-4xl block mb-1.5 drop-shadow-sm">${item.icon}</span>
+              <div class="my-2 flex flex-col items-center gap-1.5">
+                ${renderIllustration(item.icon, item.judul, "sm")}
                 <h4 class="font-fredoka text-xs sm:text-[13px] line-clamp-2 font-semibold leading-snug">
                   ${escapeHtml(item.judul)}
                 </h4>
               </div>
 
-              <div class="text-[10px] font-extrabold opacity-70">
+              <div class="text-[10px] font-extrabold opacity-75">
                 ${isCompleted ? "⭐⭐⭐ Tuntas" : escapeHtml(item.kategori)}
               </div>
             </div>
@@ -1340,13 +1678,11 @@
         <section class="rounded-[2rem] border-[3px] ${world.panelBg} p-4 sm:p-5 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${world.headerBg} text-white flex items-center justify-center text-2xl shadow-md">
-                ${world.icon}
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${world.headerBg} p-2 flex items-center justify-center shadow-md">
+                <img src="${emojiToVectorUrl(world.icon)}" alt="${world.title}" class="w-full h-full object-contain" onerror="this.replaceWith(document.createTextNode('${world.icon}'))" />
               </div>
               <div>
-                <h3 class="font-fredoka text-base sm:text-lg font-bold text-slate-800 leading-tight">
-                  ${world.title}
-                </h3>
+                <h3 class="font-fredoka text-base sm:text-lg font-bold text-slate-800 leading-tight">${world.title}</h3>
                 <p class="text-xs font-bold text-slate-500">${world.subtitle}</p>
               </div>
             </div>
@@ -1364,7 +1700,6 @@
 
     return `
       <div class="space-y-6 card-enter">
-        <!-- HERO BANNER MASKOT BOLO + INFO PROFIL ANAK & ORANG TUA -->
         <div class="bg-gradient-to-br from-emerald-500 via-teal-500 to-sky-500 rounded-[2rem] p-5 sm:p-7 text-white shadow-xl border-4 border-white/80 relative overflow-hidden flex flex-col md:flex-row items-center gap-5">
           <div class="absolute -right-10 -top-10 w-44 h-44 bg-white/10 rounded-full pointer-events-none"></div>
           <div class="absolute -left-10 -bottom-12 w-36 h-36 bg-amber-300/20 rounded-full pointer-events-none"></div>
@@ -1373,9 +1708,9 @@
             <div class="w-28 h-28 sm:w-36 sm:h-36 ${state.mascotMood === "happy" ? "bolo-happy" : "bolo-idle"}">
               ${getMascotSVG(state.mascotMood)}
             </div>
-            <span class="absolute -bottom-1 -right-1 w-11 h-11 rounded-full bg-white border-4 border-amber-300 shadow-md flex items-center justify-center text-2xl">
-              ${profile.avatar}
-            </span>
+            <div class="absolute -bottom-1 -right-1 w-12 h-12 rounded-full bg-white border-4 border-amber-300 shadow-md p-1.5 flex items-center justify-center">
+              <img src="${emojiToVectorUrl(profile.avatar)}" alt="${escapeHtml(profile.name)}" class="w-full h-full object-contain" onerror="this.replaceWith(document.createTextNode('${profile.avatar}'))" />
+            </div>
           </div>
 
           <div class="space-y-3 text-center md:text-left flex-1 w-full relative z-10">
@@ -1387,7 +1722,6 @@
                 id="btn-edit-active-profile"
                 type="button"
                 class="inline-flex items-center gap-1.5 bg-black/15 hover:bg-black/25 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-extrabold transition cursor-pointer"
-                title="Ubah Nama Anak atau Nama Orang Tua"
               >
                 👨‍👩‍👧 ${profile.parentName ? `Orang Tua: ${escapeHtml(profile.parentName)}` : "Isi Nama Orang Tua"} ✏️
               </button>
@@ -1397,58 +1731,54 @@
               Halo ${escapeHtml(profile.name)}! Ayo Main Sambil Belajar!
             </h2>
 
-            <!-- Progress Bar Bintang -->
             <div class="max-w-md mx-auto md:mx-0">
               <div class="flex justify-between text-xs font-extrabold mb-1.5">
                 <span>🗺️ Perjalanan ${escapeHtml(profile.name)}</span>
                 <span>${totalDone} / ${missions.length} Hari (${progressPercent}%)</span>
               </div>
               <div class="w-full bg-black/20 rounded-full h-4 p-0.5 overflow-hidden">
-                <div
-                  class="bg-gradient-to-r from-yellow-300 to-amber-400 h-full rounded-full transition-all duration-500"
-                  style="width: ${Math.max(progressPercent, 4)}%"
-                ></div>
+                <div class="bg-gradient-to-r from-yellow-300 to-amber-400 h-full rounded-full transition-all duration-500" style="width: ${Math.max(progressPercent, 4)}%"></div>
               </div>
             </div>
 
-            <!-- Tombol Aksi Cepat -->
             <div class="pt-2 flex flex-wrap gap-3 justify-center md:justify-start">
-              ${nextDay ? `
+              ${
+                nextDay
+                  ? `
                 <button
                   id="btn-play-next-day"
                   data-next-idx="${nextIdx}"
                   type="button"
                   class="btn-3d btn-3d-amber px-6 py-3 rounded-2xl font-fredoka font-bold text-base sm:text-lg flex items-center gap-2 cursor-pointer"
                 >
-                  <span>▶</span> Mainkan Hari ke-${nextDay.hari} ${nextDay.icon}
+                  <span>▶</span> Mainkan Hari ke-${nextDay.hari}
                 </button>
-              ` : ""}
-              ${totalDone >= 30 ? `
-                <button
-                  id="btn-open-cert"
-                  type="button"
-                  class="btn-3d bg-white text-emerald-700 px-5 py-3 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-2 cursor-pointer"
-                >
+              `
+                  : ""
+              }
+              ${
+                totalDone >= 30
+                  ? `
+                <button id="btn-open-cert" type="button" class="btn-3d bg-white text-emerald-700 px-5 py-3 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-2 cursor-pointer">
                   🎓 Sertifikat Wisuda
                 </button>
-              ` : ""}
+              `
+                  : ""
+              }
             </div>
           </div>
         </div>
 
-        <!-- 4 PULAU PETUALANGAN -->
-        <div class="space-y-5">
-          ${worldsHtml}
-        </div>
+        <div class="space-y-5">${worldsHtml}</div>
       </div>
     `;
   }
 
   // ============================================================
-  // RENDER KONTEN TIAP AKTIVITAS
+  // RENDER KONTEN TIAP AKTIVITAS (ILUSTRASI STIKER BESAR)
   // ============================================================
   function renderActivityContent(activity) {
-    // TIPE 1: FONEM
+    // TIPE 1: FONEM (KENAL BUNYI HURUF + ILUSTRASI STIKER BESAR)
     if (activity.tipe === "fonem" || activity.tipe === "suara-gambar") {
       return `
         <div class="text-center space-y-5 flex-1 flex flex-col justify-center items-center py-2 card-enter">
@@ -1456,27 +1786,39 @@
             🔊 Kenal Bunyi Huruf
           </span>
 
-          <button
-            id="btn-flashcard-tap"
-            type="button"
-            class="group relative bg-gradient-to-b from-amber-50 to-amber-100 border-4 border-amber-300 rounded-[2rem] px-10 py-6 shadow-md btn-3d cursor-pointer flex items-baseline gap-3"
-            title="Ketuk untuk mendengar bunyi huruf!"
-          >
-            <span class="text-8xl sm:text-[116px] font-fredoka font-bold text-orange-500 leading-none drop-shadow-sm">
-              ${escapeHtml(activity.huruf)}
-            </span>
-            ${activity.kapital ? `
-              <span class="text-3xl sm:text-4xl font-fredoka font-bold text-amber-700/45">
-                ${escapeHtml(activity.kapital)}
+          <!-- Kartu Huruf + Ilustrasi Stiker Besar Berdampingan -->
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-7 py-1">
+            <button
+              id="btn-flashcard-tap"
+              type="button"
+              class="relative bg-gradient-to-b from-amber-50 to-amber-100 border-4 border-amber-300 rounded-[2.2rem] w-40 h-40 sm:w-44 sm:h-44 shadow-lg btn-3d cursor-pointer flex items-center justify-center gap-2"
+              title="Ketuk untuk mendengar bunyi huruf!"
+            >
+              <span class="text-8xl sm:text-[108px] font-fredoka font-bold text-orange-500 leading-none drop-shadow-sm">
+                ${escapeHtml(activity.huruf)}
               </span>
-            ` : ""}
-            <span class="absolute -top-3 -right-3 bg-emerald-500 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow-md border-2 border-white">
-              🔊
-            </span>
-          </button>
+              ${
+                activity.kapital
+                  ? `<span class="text-3xl font-fredoka font-bold text-amber-700/45 self-end mb-4">${escapeHtml(activity.kapital)}</span>`
+                  : ""
+              }
+              <span class="absolute -top-3 -right-3 bg-emerald-500 text-white w-9 h-9 rounded-full flex items-center justify-center text-base shadow-md border-2 border-white">
+                🔊
+              </span>
+            </button>
 
+            <button
+              id="btn-picture-tap"
+              type="button"
+              class="btn-3d cursor-pointer rounded-[2.2rem]"
+              title="Ketuk gambarnya!"
+            >
+              ${renderIllustration(activity.gambar, activity.kata, "xl")}
+            </button>
+          </div>
+
+          <!-- Kata & Bunyi -->
           <div class="space-y-1.5">
-            <div class="text-5xl sm:text-6xl drop-shadow-sm">${activity.gambar}</div>
             <div class="text-3xl sm:text-4xl font-fredoka font-bold text-slate-800 tracking-wide">
               ${highlightTargetSound(activity.kata, activity.huruf)}
             </div>
@@ -1488,7 +1830,9 @@
             </p>
           </div>
 
-          ${activity.gerakan ? `
+          ${
+            activity.gerakan
+              ? `
             <div class="w-full max-w-lg bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5 text-left flex items-start gap-3">
               <span class="text-2xl shrink-0">🤸</span>
               <div class="text-xs sm:text-sm text-sky-900 font-bold leading-relaxed">
@@ -1496,7 +1840,9 @@
                 ${escapeHtml(activity.gerakan)}
               </div>
             </div>
-          ` : ""}
+          `
+              : ""
+          }
 
           <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
             <button
@@ -1507,27 +1853,31 @@
               🔊 Dengarkan "${escapeHtml(activity.bunyi)}"
             </button>
 
-            ${activity.tips ? `
-              <button
-                id="btn-toggle-tips"
-                type="button"
-                class="text-xs font-extrabold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-3.5 py-2.5 rounded-2xl transition cursor-pointer"
-              >
+            ${
+              activity.tips
+                ? `
+              <button id="btn-toggle-tips" type="button" class="text-xs font-extrabold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-3.5 py-2.5 rounded-2xl transition cursor-pointer">
                 💡 ${state.showParentTips ? "Tutup Tips" : "Tips Orang Tua"}
               </button>
-            ` : ""}
+            `
+                : ""
+            }
           </div>
 
-          ${activity.tips && state.showParentTips ? `
+          ${
+            activity.tips && state.showParentTips
+              ? `
             <div class="w-full max-w-lg bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 text-xs text-amber-900 font-bold text-left card-enter">
               💡 <strong>Catatan Orang Tua/Pendamping:</strong> ${escapeHtml(activity.tips)}
             </div>
-          ` : ""}
+          `
+              : ""
+          }
         </div>
       `;
     }
 
-    // TIPE 2: BLENDING
+    // TIPE 2: BLENDING (BALOK HURUF 3D + ILUSTRASI STIKER BESAR)
     if (activity.tipe === "blending") {
       const tileColors = [
         "bg-amber-100 border-amber-400 text-amber-950",
@@ -1564,7 +1914,7 @@
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 px-2 py-2">
+          <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 px-2 py-1">
             ${tilesHtml}
           </div>
 
@@ -1578,18 +1928,18 @@
 
           <div
             id="blending-result-box"
-            class="transition-all duration-300 rounded-3xl border-[3px] px-6 py-4 flex items-center gap-4 ${
+            class="transition-all duration-300 rounded-[2rem] border-[3px] px-6 py-4 flex flex-col sm:flex-row items-center gap-4 sm:gap-5 ${
               state.blendedRevealed
                 ? "opacity-100 scale-100 border-emerald-400 bg-emerald-50 shadow-md"
-                : "opacity-45 scale-95 border-slate-200 bg-slate-50"
+                : "opacity-50 scale-95 border-slate-200 bg-slate-50"
             }"
           >
-            <span class="text-5xl drop-shadow-sm">${activity.gambar}</span>
-            <div class="text-left">
-              <div class="text-2xl sm:text-4xl font-fredoka font-bold text-emerald-700 leading-tight">
+            ${renderIllustration(activity.gambar, activity.hasil, "lg")}
+            <div class="text-center sm:text-left">
+              <div class="text-3xl sm:text-4xl font-fredoka font-bold text-emerald-700 leading-tight">
                 ${escapeHtml(activity.hasil)}
               </div>
-              <div class="text-xs sm:text-sm font-extrabold text-slate-500">
+              <div class="text-xs sm:text-sm font-extrabold text-slate-500 mt-0.5">
                 ${escapeHtml(activity.kataContoh)}
               </div>
             </div>
@@ -1646,11 +1996,7 @@
                   .join("")}
               </div>
 
-              <button
-                id="btn-clear-canvas"
-                type="button"
-                class="text-xs font-extrabold text-rose-600 bg-white border-2 border-rose-200 px-3 py-1.5 rounded-xl hover:bg-rose-50 btn-3d cursor-pointer"
-              >
+              <button id="btn-clear-canvas" type="button" class="text-xs font-extrabold text-rose-600 bg-white border-2 border-rose-200 px-3 py-1.5 rounded-xl hover:bg-rose-50 btn-3d cursor-pointer">
                 🧹 Hapus
               </button>
             </div>
@@ -1683,7 +2029,7 @@
       `;
     }
 
-    // TIPE 4: KUIS TEBAK BUNYI
+    // TIPE 4: KUIS TEBAK BUNYI (DENGAN STIKER BESAR DI PILIHAN)
     if (activity.tipe === "tebak") {
       const optionLabels = ["A", "B", "C", "D"];
       const pastelBorders = [
@@ -1692,11 +2038,26 @@
         "border-amber-300 bg-amber-50/70 hover:bg-amber-100"
       ];
 
+      // Pisahkan emoji awal pada pilihan (jika ada, misal "🍎 apel") agar bisa dirender jadi stiker vektor besar
+      const parseOptionVisual = (text) => {
+        const trimmed = String(text).trim();
+        const spaceIdx = trimmed.indexOf(" ");
+        if (spaceIdx > 0) {
+          const firstToken = trimmed.slice(0, spaceIdx);
+          const rest = trimmed.slice(spaceIdx + 1).trim();
+          if (/[^\w\s.,!?()-]/.test(firstToken) && firstToken.length <= 6) {
+            return { emoji: firstToken, label: rest };
+          }
+        }
+        return { emoji: "", label: trimmed };
+      };
+
       const optionsHtml = activity.pilihan
         .map((pil, idx) => {
           const isWrong = state.wrongOptions.includes(idx);
           const isCorrectAndSolved = state.quizSolved && idx === activity.jawaban;
           const shouldShake = state.lastWrongIdx === idx;
+          const parsed = parseOptionVisual(pil);
 
           let btnStyle = `${pastelBorders[idx % pastelBorders.length]} text-slate-800`;
           if (isCorrectAndSolved) {
@@ -1712,16 +2073,17 @@
               type="button"
               data-quiz-idx="${idx}"
               ${state.quizSolved || isWrong ? "disabled" : ""}
-              class="btn-3d p-4 sm:p-5 rounded-3xl border-[3px] text-lg sm:text-xl font-fredoka font-bold text-center flex flex-col items-center justify-center gap-1.5 cursor-pointer ${btnStyle} ${
+              class="btn-3d p-4 sm:p-5 rounded-3xl border-[3px] text-lg sm:text-xl font-fredoka font-bold text-center flex flex-col items-center justify-center gap-2 cursor-pointer ${btnStyle} ${
                 shouldShake ? "animate-shake" : ""
               }"
             >
               <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full ${
-                isCorrectAndSolved ? "bg-white/25 text-white" : "bg-white/80 text-slate-500"
+                isCorrectAndSolved ? "bg-white/25 text-white" : "bg-white/85 text-slate-500"
               }">
                 ${isCorrectAndSolved ? "✓ BENAR" : isWrong ? "✗ COBA LAGI" : `PILIHAN ${optionLabels[idx] || idx + 1}`}
               </span>
-              <span>${escapeHtml(pil)}</span>
+              ${parsed.emoji ? renderIllustration(parsed.emoji, parsed.label, "md") : ""}
+              <span>${escapeHtml(parsed.label)}</span>
             </button>
           `;
         })
@@ -1761,7 +2123,7 @@
   }
 
   // ============================================================
-  // RENDER SCREEN 2: MISI HARIAN
+  // RENDER SCREEN 2: MISI HARIAN (+ BAR PILIH SUARA SEPERTI KUIS)
   // ============================================================
   function renderMission() {
     const day = getCurrentDay();
@@ -1784,21 +2146,22 @@
       })
       .join("");
 
+    const voiceOptionsHtml = VOICES.map(
+      (v) => `<option value="${v.id}" ${state.voice === v.id ? "selected" : ""}>${escapeHtml(v.name)}</option>`
+    ).join("");
+
     return `
       <div class="space-y-4">
+        <!-- TOP BAR MISI + STEP DOTS -->
         <div class="bg-white/95 rounded-3xl p-3.5 shadow-sm border-2 border-white space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <button
-              id="btn-back-home"
-              type="button"
-              class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs px-3.5 py-2 rounded-2xl flex items-center gap-1.5 cursor-pointer"
-            >
+            <button id="btn-back-home" type="button" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs px-3.5 py-2 rounded-2xl flex items-center gap-1.5 cursor-pointer">
               ← Peta
             </button>
 
             <div class="text-center flex-1 px-2">
               <span class="text-[11px] font-black text-amber-600 uppercase tracking-wider block">
-                ${day.icon} Hari ke-${day.hari}
+                Hari ke-${day.hari}
               </span>
               <span class="font-fredoka text-sm sm:text-base text-slate-800 font-bold line-clamp-1">
                 ${escapeHtml(day.judul)}
@@ -1810,18 +2173,47 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5 px-1">
-            ${stepDotsHtml}
-          </div>
+          <div class="flex items-center gap-1.5 px-1">${stepDotsHtml}</div>
         </div>
 
-        <div class="bg-gradient-to-r from-amber-100 to-yellow-50 border-[3px] border-amber-300 rounded-3xl p-3.5 flex gap-3.5 items-center shadow-sm">
+        <!-- BAR PILIH SUARA (SEPERTI APLIKASI KUIS) -->
+        <div class="bg-white/95 rounded-2xl p-2.5 px-3.5 shadow-sm border-2 border-white flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2 flex-1">
+            <span class="text-xs font-extrabold text-slate-500 shrink-0">
+              <i class="fa-solid fa-microphone-lines text-emerald-500 mr-1"></i>Suara:
+            </span>
+            <select
+              id="select-voice-mission"
+              class="flex-1 bg-slate-50 border-2 border-slate-200 focus:border-emerald-400 focus:outline-none rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-700"
+            >
+              ${voiceOptionsHtml}
+            </select>
+          </div>
+
           <button
-            id="btn-mascot-voice"
+            id="btn-voice-bar-play"
             type="button"
-            class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 cursor-pointer"
-            title="Ketuk Bolo untuk mengulang suara"
+            class="btn-3d ${
+              state.isSpeaking
+                ? "bg-rose-500 hover:bg-rose-600 text-white animate-pulse"
+                : state.isTtsLoading
+                  ? "bg-sky-500 text-white opacity-75"
+                  : "btn-3d-emerald"
+            } px-4 py-2 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
+            ${
+              state.isSpeaking
+                ? `<i class="fa-solid fa-stop-circle"></i> Berhenti`
+                : state.isTtsLoading
+                  ? `<i class="fa-solid fa-spinner fa-spin"></i> Memuat Suara...`
+                  : `<i class="fa-solid fa-volume-high"></i> Dengarkan`
+            }
+          </button>
+        </div>
+
+        <!-- MASKOT BOLO PEMANDU -->
+        <div class="bg-gradient-to-r from-amber-100 to-yellow-50 border-[3px] border-amber-300 rounded-3xl p-3.5 flex gap-3.5 items-center shadow-sm">
+          <button id="btn-mascot-voice" type="button" class="w-16 h-16 sm:w-20 sm:h-20 shrink-0 cursor-pointer" title="Ketuk Bolo untuk mengulang suara">
             <div id="mission-mascot-avatar" class="w-full h-full ${state.mascotMood === "happy" ? "bolo-happy" : "bolo-idle"}">
               ${getMascotSVG(state.mascotMood)}
             </div>
@@ -1831,17 +2223,14 @@
             <p id="mascot-line-text" class="text-xs sm:text-sm font-extrabold text-slate-700 leading-relaxed">
               ${escapeHtml(state.mascotLine)}
             </p>
-            <button
-              id="btn-repeat-voice"
-              type="button"
-              class="text-xs text-emerald-600 font-black inline-flex items-center gap-1 mt-1.5 hover:underline cursor-pointer"
-            >
+            <button id="btn-repeat-voice" type="button" class="text-xs text-emerald-600 font-black inline-flex items-center gap-1 mt-1.5 hover:underline cursor-pointer">
               🔊 Ulangi Suara Bolo
             </button>
           </div>
         </div>
 
-        <div class="toy-card rounded-[2rem] p-5 sm:p-7 min-h-[390px] flex flex-col justify-between">
+        <!-- KARTU AKTIVITAS UTAMA -->
+        <div class="toy-card rounded-[2rem] p-5 sm:p-7 min-h-[410px] flex flex-col justify-between">
           ${renderActivityContent(activity)}
 
           <div class="mt-6 pt-4 border-t-2 border-slate-100 flex items-center justify-between gap-3">
@@ -1887,24 +2276,17 @@
     const confettiItems = ["🎉", "⭐", "🏆", "✨", "🎈", "🌟", "🎊"]
       .map(
         (emoji, i) => `
-        <span
-          class="confetti text-3xl"
-          style="left: ${6 + i * 14}%; animation-delay: ${i * 0.3}s; animation-duration: ${2.6 + (i % 3) * 0.5}s;"
-        >${emoji}</span>
+        <span class="confetti text-3xl" style="left: ${6 + i * 14}%; animation-delay: ${i * 0.3}s; animation-duration: ${2.6 + (i % 3) * 0.5}s;">${emoji}</span>
       `
       )
       .join("");
 
     return `
       <div class="text-center py-4 relative">
-        <div class="no-print pointer-events-none fixed inset-0 overflow-hidden z-0">
-          ${confettiItems}
-        </div>
+        <div class="no-print pointer-events-none fixed inset-0 overflow-hidden z-0">${confettiItems}</div>
 
         <div class="toy-card rounded-[2.2rem] p-7 sm:p-10 max-w-lg mx-auto space-y-6 relative z-10 card-enter border-amber-300">
-          <div class="w-32 h-32 mx-auto bolo-happy">
-            ${getMascotSVG("happy")}
-          </div>
+          <div class="w-32 h-32 mx-auto bolo-happy">${getMascotSVG("happy")}</div>
 
           <div class="space-y-2">
             <span class="bg-emerald-100 text-emerald-700 font-black text-xs px-4 py-1.5 rounded-full uppercase tracking-wider">
@@ -1927,20 +2309,12 @@
           </div>
 
           <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-            ${hasNextDay ? `
-              <button
-                id="btn-go-next-day"
-                type="button"
-                class="btn-3d btn-3d-emerald px-7 py-3.5 rounded-2xl font-fredoka font-bold text-base flex items-center gap-2 cursor-pointer"
-              >
-                🚀 Lanjut Hari ke-${day.hari + 1}
-              </button>
-            ` : ""}
-            <button
-              id="btn-complete-home"
-              type="button"
-              class="btn-3d btn-3d-amber px-6 py-3.5 rounded-2xl font-fredoka font-bold text-base flex items-center gap-2 cursor-pointer"
-            >
+            ${
+              hasNextDay
+                ? `<button id="btn-go-next-day" type="button" class="btn-3d btn-3d-emerald px-7 py-3.5 rounded-2xl font-fredoka font-bold text-base flex items-center gap-2 cursor-pointer">🚀 Lanjut Hari ke-${day.hari + 1}</button>`
+                : ""
+            }
+            <button id="btn-complete-home" type="button" class="btn-3d btn-3d-amber px-6 py-3.5 rounded-2xl font-fredoka font-bold text-base flex items-center gap-2 cursor-pointer">
               🗺️ Peta Petualangan
             </button>
           </div>
@@ -1950,7 +2324,7 @@
   }
 
   // ============================================================
-  // RENDER SCREEN 4: SERTIFIKAT WISUDA 30 HARI (+ NAMA ORANG TUA)
+  // RENDER SCREEN 4: SERTIFIKAT WISUDA 30 HARI
   // ============================================================
   function renderCertificate() {
     const profile = getActiveProfile();
@@ -1959,10 +2333,7 @@
     const confettiItems = ["🎉", "⭐", "🏆", "✨", "🎈", "🌟", "🎓", "🎊"]
       .map(
         (emoji, i) => `
-        <span
-          class="confetti text-2xl"
-          style="left: ${8 + i * 11.5}%; animation-delay: ${i * 0.35}s; animation-duration: ${2.8 + (i % 3) * 0.6}s;"
-        >${emoji}</span>
+        <span class="confetti text-2xl" style="left: ${8 + i * 11.5}%; animation-delay: ${i * 0.35}s; animation-duration: ${2.8 + (i % 3) * 0.6}s;">${emoji}</span>
       `
       )
       .join("");
@@ -1975,9 +2346,7 @@
 
     return `
       <div class="text-center space-y-6 relative overflow-hidden py-4">
-        <div class="no-print pointer-events-none fixed inset-0 overflow-hidden z-0">
-          ${confettiItems}
-        </div>
+        <div class="no-print pointer-events-none fixed inset-0 overflow-hidden z-0">${confettiItems}</div>
 
         <div class="print-card bg-white border-[6px] border-amber-400 rounded-[2.2rem] p-6 sm:p-9 shadow-2xl max-w-xl mx-auto space-y-5 relative z-10 overflow-hidden card-enter">
           <div class="absolute -top-1 -right-1 w-28 h-28 overflow-hidden pointer-events-none">
@@ -1999,25 +2368,12 @@
           <div class="bg-amber-50 border-[3px] border-dashed border-amber-300 rounded-3xl p-4 space-y-3">
             <div>
               <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Diberikan Kepada:</p>
-              <input
-                id="input-student-name"
-                type="text"
-                value="${escapeHtml(profile.name)}"
-                aria-label="Nama Anak"
-                class="w-full text-center font-fredoka text-2xl sm:text-3xl font-bold text-emerald-700 bg-transparent border-b-2 border-amber-300 focus:border-emerald-500 focus:outline-none pb-1"
-              />
+              <input id="input-student-name" type="text" value="${escapeHtml(profile.name)}" aria-label="Nama Anak" class="w-full text-center font-fredoka text-2xl sm:text-3xl font-bold text-emerald-700 bg-transparent border-b-2 border-amber-300 focus:border-emerald-500 focus:outline-none pb-1" />
             </div>
 
             <div>
               <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Putra / Putri dari Orang Tua / Pendamping:</p>
-              <input
-                id="input-parent-name"
-                type="text"
-                placeholder="Ketuk untuk isi nama Orang Tua"
-                value="${escapeHtml(profile.parentName)}"
-                aria-label="Nama Orang Tua"
-                class="w-full text-center font-fredoka text-base sm:text-lg font-bold text-sky-700 bg-transparent border-b-2 border-amber-200 focus:border-sky-500 focus:outline-none pb-0.5"
-              />
+              <input id="input-parent-name" type="text" placeholder="Ketuk untuk isi nama Orang Tua" value="${escapeHtml(profile.parentName)}" aria-label="Nama Orang Tua" class="w-full text-center font-fredoka text-base sm:text-lg font-bold text-sky-700 bg-transparent border-b-2 border-amber-200 focus:border-sky-500 focus:outline-none pb-0.5" />
             </div>
           </div>
 
@@ -2038,7 +2394,6 @@
             </div>
           </div>
 
-          <!-- Area Tanggal & Tanda Tangan Orang Tua -->
           <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 font-bold px-2">
             <div>Lulus pada: <span class="text-slate-700">${tanggal}</span></div>
             <div class="text-center">
@@ -2078,6 +2433,16 @@
       });
     }
 
+    const openKeyBtn = document.getElementById("btn-open-apikey");
+    if (openKeyBtn) {
+      openKeyBtn.addEventListener("click", () => {
+        playSfx("pop");
+        state.tempKeyInput = state.apiKey;
+        state.isKeyModalOpen = true;
+        render();
+      });
+    }
+
     const switchBtn = document.getElementById("btn-switch-profile");
     if (switchBtn) switchBtn.addEventListener("click", goProfiles);
 
@@ -2089,6 +2454,51 @@
 
     const restartBtn = document.getElementById("btn-restart");
     if (restartBtn) restartBtn.addEventListener("click", restartActiveChild);
+
+    // Event Modal API Key
+    if (state.isKeyModalOpen) {
+      const closeKeyBtn = document.getElementById("btn-close-keymodal");
+      if (closeKeyBtn) {
+        closeKeyBtn.addEventListener("click", () => {
+          state.isKeyModalOpen = false;
+          render();
+        });
+      }
+
+      const keyInput = document.getElementById("input-gemini-key");
+      if (keyInput) {
+        keyInput.addEventListener("input", (e) => {
+          state.tempKeyInput = e.target.value;
+        });
+      }
+
+      const delKeyBtn = document.getElementById("btn-delete-key");
+      if (delKeyBtn) {
+        delKeyBtn.addEventListener("click", () => {
+          storage.remove(GEMINI_KEY_STORAGE);
+          state.apiKey = "";
+          state.tempKeyInput = "";
+          state.voice = "local";
+          storage.set("bolo_voice", "local");
+          state.isKeyModalOpen = false;
+          render();
+          showToast("🗑️ API Key dihapus. Beralih ke Suara HP.");
+        });
+      }
+
+      const saveKeyBtn = document.getElementById("btn-save-key");
+      if (saveKeyBtn) {
+        saveKeyBtn.addEventListener("click", () => {
+          const cleanKey = state.tempKeyInput.trim();
+          state.apiKey = cleanKey;
+          storage.setRaw(GEMINI_KEY_STORAGE, cleanKey);
+          state.isKeyModalOpen = false;
+          playSfx("correct");
+          render();
+          showToast(cleanKey ? "✅ API Key tersimpan! Suara AI siap digunakan." : "ℹ️ API Key kosong.");
+        });
+      }
+    }
 
     // Event Modal Profil
     if (state.editingSlotId !== null) {
@@ -2196,6 +2606,23 @@
       const backBtn = document.getElementById("btn-back-home");
       if (backBtn) backBtn.addEventListener("click", goHome);
 
+      const voiceSelect = document.getElementById("select-voice-mission");
+      if (voiceSelect) {
+        voiceSelect.addEventListener("change", (e) => handleVoiceChange(e.target.value));
+      }
+
+      const voiceBarPlayBtn = document.getElementById("btn-voice-bar-play");
+      if (voiceBarPlayBtn) {
+        voiceBarPlayBtn.addEventListener("click", () => {
+          if (state.isSpeaking || state.isTtsLoading) {
+            stopSpeech();
+          } else {
+            playSfx("pop");
+            speakText(getActivitySpeech(activity));
+          }
+        });
+      }
+
       const repeatVoice = () => {
         playSfx("pop");
         speakText(getActivitySpeech(activity));
@@ -2205,18 +2632,20 @@
       const repeatBtn = document.getElementById("btn-repeat-voice");
       const playAudioBtn = document.getElementById("btn-play-activity-audio");
       const flashcardBtn = document.getElementById("btn-flashcard-tap");
+      const pictureBtn = document.getElementById("btn-picture-tap");
 
       if (mascotBtn) mascotBtn.addEventListener("click", repeatVoice);
       if (repeatBtn) repeatBtn.addEventListener("click", repeatVoice);
       if (playAudioBtn) playAudioBtn.addEventListener("click", repeatVoice);
-      if (flashcardBtn) {
-        flashcardBtn.addEventListener("click", () => {
-          flashcardBtn.classList.remove("animate-boing");
-          void flashcardBtn.offsetWidth;
-          flashcardBtn.classList.add("animate-boing");
-          repeatVoice();
-        });
-      }
+
+      const bounceAndSpeak = (el) => {
+        el.classList.remove("animate-boing");
+        void el.offsetWidth;
+        el.classList.add("animate-boing");
+        repeatVoice();
+      };
+      if (flashcardBtn) flashcardBtn.addEventListener("click", () => bounceAndSpeak(flashcardBtn));
+      if (pictureBtn) pictureBtn.addEventListener("click", () => bounceAndSpeak(pictureBtn));
 
       const tipsBtn = document.getElementById("btn-toggle-tips");
       if (tipsBtn) {
@@ -2347,10 +2776,16 @@
 
         ${screenHtml}
         ${renderProfileModal()}
+        ${renderApiKeyModal()}
       </div>
     `;
 
     bindEvents();
+  }
+
+  // Muat daftar suara browser lebih awal agar voice id-ID langsung siap
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.getVoices();
   }
 
   render();
