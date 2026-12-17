@@ -1,325 +1,414 @@
 /* ============================================================
-   BOLO Sinau Moco Tulis - Playful Kid-Friendly 3D Toy UI
+   BOLO Sinau Moco Tulis - UI Tema Dunia, Peta Jalur & Animasi
    ============================================================ */
 
-body {
-  font-family: 'Nunito', 'Fredoka', sans-serif;
-  overflow-x: hidden;
+* {
   -webkit-tap-highlight-color: transparent;
 }
 
-.bg-sky-world {
-  background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 30%, #fef9c3 72%, #dcfce7 100%);
+body {
+  font-family: 'Nunito', sans-serif;
+  transition: background 0.5s ease;
+}
+
+/* ---------------- 4 TEMA DUNIA ---------------- */
+.bg-sky-world,
+body[data-theme="sky"] {
+  background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 42%, #fef9c3 100%);
   background-attachment: fixed;
 }
 
-/* === AWAN MELAYANG DI LATAR === */
+body[data-theme="space"] {
+  background: radial-gradient(circle at 20% 15%, #312e81 0%, #1e1b4b 45%, #0f172a 100%);
+  background-attachment: fixed;
+}
+
+body[data-theme="dino"] {
+  background: linear-gradient(180deg, #a7f3d0 0%, #dcfce7 45%, #fef3c7 100%);
+  background-attachment: fixed;
+}
+
+body[data-theme="ocean"] {
+  background: linear-gradient(180deg, #67e8f9 0%, #a5f3fc 42%, #dbeafe 100%);
+  background-attachment: fixed;
+}
+
+/* Dekorasi Awan & Elemen Latar Mengambang */
 .cloud {
   position: absolute;
-  background: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.72);
   border-radius: 999px;
-  filter: blur(0.5px);
-}
-.cloud::before,
-.cloud::after {
-  content: "";
-  position: absolute;
-  background: rgba(255, 255, 255, 0.75);
-  border-radius: 50%;
-}
-.cloud-1 {
-  width: 140px;
-  height: 44px;
-  top: 7%;
-  left: -160px;
+  filter: blur(1px);
   animation: cloudDrift 34s linear infinite;
 }
-.cloud-1::before { width: 64px; height: 64px; top: -28px; left: 22px; }
-.cloud-1::after { width: 48px; height: 48px; top: -18px; right: 20px; }
+
+body[data-theme="space"] .cloud {
+  background: rgba(167, 139, 250, 0.14);
+}
+
+body[data-theme="ocean"] .cloud {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.cloud-1 {
+  width: 180px;
+  height: 54px;
+  top: 7%;
+  left: -200px;
+  animation-duration: 38s;
+}
 
 .cloud-2 {
-  width: 110px;
-  height: 36px;
+  width: 240px;
+  height: 68px;
   top: 22%;
-  left: -140px;
-  opacity: 0.65;
-  animation: cloudDrift 46s linear infinite;
-  animation-delay: -18s;
+  left: -260px;
+  animation-duration: 48s;
+  animation-delay: -16s;
 }
-.cloud-2::before { width: 52px; height: 52px; top: -22px; left: 18px; }
-.cloud-2::after { width: 38px; height: 38px; top: -14px; right: 16px; }
 
 .cloud-3 {
-  width: 170px;
-  height: 50px;
-  top: 56%;
-  left: -200px;
-  opacity: 0.45;
-  animation: cloudDrift 58s linear infinite;
-  animation-delay: -30s;
+  width: 150px;
+  height: 46px;
+  top: 64%;
+  left: -170px;
+  animation-duration: 42s;
+  animation-delay: -24s;
 }
-.cloud-3::before { width: 76px; height: 76px; top: -32px; left: 28px; }
-.cloud-3::after { width: 58px; height: 58px; top: -22px; right: 24px; }
 
 @keyframes cloudDrift {
   0% { transform: translateX(0); }
-  100% { transform: translateX(calc(100vw + 260px)); }
+  100% { transform: translateX(calc(100vw + 340px)); }
 }
 
-@keyframes sparkleFloat {
-  0%, 100% { transform: translateY(0) scale(1); opacity: 0.45; }
-  50% { transform: translateY(-12px) scale(1.2); opacity: 0.85; }
-}
 .sparkle-float {
   position: absolute;
-  font-size: 1.5rem;
-  animation: sparkleFloat 4s ease-in-out infinite;
+  font-size: 1.7rem;
+  opacity: 0.65;
+  animation: floatBob 4.5s ease-in-out infinite;
 }
 
-/* === TOMBOL 3D CHUNKY RAMAH ANAK === */
+.theme-deco-item {
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.65;
+  user-select: none;
+  animation: floatBob 5s ease-in-out infinite;
+}
+
+.bubble-rise {
+  position: fixed;
+  bottom: -40px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.25));
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  pointer-events: none;
+  z-index: 0;
+  animation: bubbleUp 9s linear infinite;
+}
+
+@keyframes bubbleUp {
+  0% { transform: translateY(0) scale(0.85); opacity: 0; }
+  15% { opacity: 0.7; }
+  85% { opacity: 0.55; }
+  100% { transform: translateY(-110vh) scale(1.15); opacity: 0; }
+}
+
+@keyframes floatBob {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(6deg); }
+}
+
+/* ---------------- KARTU MAINAN & TOMBOL 3D MEMBAL ---------------- */
+.toy-card {
+  background: rgba(255, 255, 255, 0.97);
+  border: 3px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 10px 25px -5px rgba(15, 23, 42, 0.1),
+    0 5px 0 rgba(148, 163, 184, 0.28);
+}
+
 .btn-3d {
-  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
-  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.16);
-}
-.btn-3d:hover:not(:disabled) {
-  filter: brightness(1.03);
-  transform: translateY(-2px);
-  box-shadow: 0 7px 0 rgba(15, 23, 42, 0.16);
-}
-.btn-3d:active:not(:disabled) {
-  transform: translateY(3px) scale(0.98);
-  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.16);
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, filter 0.14s ease;
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.16);
 }
 
-.btn-3d-amber {
-  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
-  box-shadow: 0 5px 0 #b45309;
-  color: #451a03;
+.btn-3d:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.03);
 }
-.btn-3d-amber:hover:not(:disabled) {
-  box-shadow: 0 7px 0 #b45309;
-}
-.btn-3d-amber:active:not(:disabled) {
-  box-shadow: 0 2px 0 #b45309;
+
+.btn-3d:active:not(:disabled) {
+  transform: translateY(3px) scale(0.97);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.16);
 }
 
 .btn-3d-emerald {
   background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
-  box-shadow: 0 5px 0 #047857;
   color: #ffffff;
+  box-shadow: 0 4px 0 #047857;
 }
-.btn-3d-emerald:hover:not(:disabled) {
-  box-shadow: 0 7px 0 #047857;
-}
-.btn-3d-emerald:active:not(:disabled) {
-  box-shadow: 0 2px 0 #047857;
+
+.btn-3d-amber {
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+  color: #451a03;
+  box-shadow: 0 4px 0 #b45309;
 }
 
 .btn-3d-sky {
   background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-  box-shadow: 0 5px 0 #0369a1;
   color: #ffffff;
-}
-.btn-3d-sky:hover:not(:disabled) {
-  box-shadow: 0 7px 0 #0369a1;
-}
-.btn-3d-sky:active:not(:disabled) {
-  box-shadow: 0 2px 0 #0369a1;
+  box-shadow: 0 4px 0 #0369a1;
 }
 
 .btn-3d-violet {
   background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%);
-  box-shadow: 0 5px 0 #5b21b6;
   color: #ffffff;
-}
-.btn-3d-violet:hover:not(:disabled) {
-  box-shadow: 0 7px 0 #5b21b6;
-}
-.btn-3d-violet:active:not(:disabled) {
-  box-shadow: 0 2px 0 #5b21b6;
+  box-shadow: 0 4px 0 #5b21b6;
 }
 
-/* === KARTU UTAMA & KARTU HARI === */
-.toy-card {
-  background: rgba(255, 255, 255, 0.94);
-  border: 3px solid #ffffff;
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 6px 0 rgba(148, 163, 184, 0.22);
-}
-
+/* ---------------- PETA PETUALANGAN BERJALUR ---------------- */
 .day-card {
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.08);
 }
-.day-card:not(.day-locked) {
-  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.1);
-}
+
 .day-card:hover:not(.day-locked) {
-  transform: translateY(-5px) scale(1.03);
-  box-shadow: 0 9px 0 rgba(15, 23, 42, 0.12);
-}
-.day-card:active:not(.day-locked) {
-  transform: translateY(2px) scale(0.98);
-  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.1);
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 9px 18px rgba(15, 23, 42, 0.12);
 }
 
 .day-pulse {
-  animation: gentlePulse 2s ease-in-out infinite;
-}
-@keyframes gentlePulse {
-  0%, 100% { box-shadow: 0 5px 0 #d97706, 0 0 0 0 rgba(251, 191, 36, 0.55); }
-  50% { box-shadow: 0 5px 0 #d97706, 0 0 0 10px rgba(251, 191, 36, 0); }
+  animation: nodePulse 2s ease-in-out infinite;
 }
 
-/* === BALOK BLENDING === */
-.blend-block {
-  box-shadow: 0 6px 0 #d97706;
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.18s ease;
-}
-.blend-block:active {
-  transform: translateY(4px) scale(0.95);
-  box-shadow: 0 2px 0 #d97706;
-}
-.blend-block-active {
-  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%) !important;
-  border-color: #b45309 !important;
-  color: #451a03 !important;
-  transform: translateY(-8px) scale(1.12) rotate(-2deg) !important;
-  box-shadow: 0 10px 0 #b45309, 0 0 20px rgba(251, 191, 36, 0.6) !important;
+@keyframes nodePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55), 0 6px 0 #d97706; }
+  50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0), 0 6px 0 #d97706; }
 }
 
-/* === ANIMASI MASKOT BOLO === */
-@keyframes boloFloat {
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-8px) rotate(2deg); }
+.map-node-btn {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
 }
+
+.map-node-btn:hover:not(.day-locked) {
+  transform: translateY(-4px) scale(1.05);
+}
+
+.map-node-btn:active:not(.day-locked) {
+  transform: translateY(3px) scale(0.96);
+}
+
+.avatar-bob {
+  animation: avatarHop 1.5s ease-in-out infinite;
+}
+
+@keyframes avatarHop {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+/* ---------------- ANIMASI MASKOT BOLO HIDUP ---------------- */
 .bolo-idle {
-  animation: boloFloat 3s ease-in-out infinite;
+  animation: mascotIdle 3.2s ease-in-out infinite;
+  transform-origin: center bottom;
 }
 
-@keyframes boloBounce {
-  0%, 100% { transform: translateY(0) scale(1); }
-  30% { transform: translateY(-16px) scale(1.06) rotate(-4deg); }
-  50% { transform: translateY(0) scale(0.95); }
-  70% { transform: translateY(-8px) scale(1.03) rotate(4deg); }
+@keyframes mascotIdle {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(1.5deg); }
 }
+
 .bolo-happy {
-  animation: boloBounce 0.85s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+  animation: mascotJump 0.85s ease-in-out infinite;
+  transform-origin: center bottom;
 }
 
-@keyframes cardPop {
-  0% { transform: scale(0.94) translateY(8px); opacity: 0; }
-  100% { transform: scale(1) translateY(0); opacity: 1; }
-}
-.card-enter {
-  animation: cardPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+@keyframes mascotJump {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-10px) scale(1.06); }
 }
 
-@keyframes letterBoing {
-  0% { transform: scale(1); }
-  35% { transform: scale(1.14) rotate(-4deg); }
-  70% { transform: scale(0.95) rotate(3deg); }
-  100% { transform: scale(1) rotate(0deg); }
-}
-.animate-boing {
-  animation: letterBoing 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+.bolo-eye {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: mascotBlink 4.2s infinite;
 }
 
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-7px) rotate(-1deg); }
-  50% { transform: translateX(7px) rotate(1deg); }
-  75% { transform: translateX(-4px); }
-}
-.animate-shake {
-  animation: shake 0.35s ease-in-out;
+@keyframes mascotBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
 }
 
-/* === PAPAN TULIS BUKU GARIS 3 === */
+.bolo-mouth-talk {
+  transform-origin: center top;
+  transform-box: fill-box;
+  animation: mascotTalk 0.26s ease-in-out infinite alternate;
+}
+
+@keyframes mascotTalk {
+  0% { transform: scaleY(0.55); }
+  100% { transform: scaleY(1.22); }
+}
+
+/* ---------------- BALOK SUKU KATA & KRAYON ---------------- */
+.blend-block {
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.14);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+}
+
+.blend-block:active {
+  transform: translateY(3px) scale(0.96);
+}
+
+.blend-block-active {
+  transform: translateY(-7px) scale(1.12);
+  box-shadow: 0 10px 20px rgba(245, 158, 11, 0.35), 0 0 0 4px #facc15;
+}
+
 .writing-canvas-container {
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  background-color: #fffdf7;
-  background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+  background-color: #ffffff;
+  background-image: radial-gradient(#cbd5e1 1.3px, transparent 1.3px);
   background-size: 20px 20px;
 }
 
 .rainbow-swatch {
-  background: conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444);
+  background: conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #3b82f6, #a855f7, #ec4899, #ef4444);
 }
 
-/* === CONFETTI RAIN === */
-@keyframes confettiFall {
-  0% { transform: translateY(-30px) rotate(0deg); opacity: 1; }
-  85% { opacity: 1; }
-  100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+/* ---------------- TRANSISI, LEDAKAN BINTANG & CONFETTI ---------------- */
+.card-enter {
+  animation: cardPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+@keyframes cardPopIn {
+  0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.animate-boing {
+  animation: boingPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes boingPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.13, 0.9); }
+  70% { transform: scale(0.95, 1.06); }
+  100% { transform: scale(1); }
+}
+
+.animate-shake {
+  animation: shakeWrong 0.38s ease-in-out;
+}
+
+@keyframes shakeWrong {
+  0%, 100% { transform: translateX(0); }
+  22% { transform: translateX(-8px); }
+  45% { transform: translateX(8px); }
+  70% { transform: translateX(-5px); }
+  88% { transform: translateX(5px); }
+}
+
+.star-burst-particle {
+  position: fixed;
+  pointer-events: none;
+  z-index: 95;
+  font-size: 1.55rem;
+  animation: starBurstFly 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes starBurstFly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.5) rotate(0deg);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.25) rotate(var(--rot));
+  }
+}
+
+.star-badge-pop {
+  animation: starBadgeBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes starBadgeBounce {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.25); }
+}
+
 .confetti {
-  position: absolute;
-  top: -30px;
+  position: fixed;
+  top: -40px;
   animation: confettiFall 3.2s linear infinite;
 }
 
-/* === MODE CETAK SERTIFIKAT === */
+@keyframes confettiFall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(360deg); opacity: 0.2; }
+}
+
+/* ---------------- CETAK SERTIFIKAT ---------------- */
 @media print {
-  body {
-    background: #ffffff !important;
-  }
   .no-print {
     display: none !important;
+  }
+  body {
+    background: #ffffff !important;
   }
   .print-card {
     box-shadow: none !important;
     margin: 0 auto !important;
-    page-break-inside: avoid;
   }
 }
 
-/* === MODE BAKI PASIR TAKTIL (STIMULASI SENSORI) === */
-.sand-tray-canvas {
-  background-color: #fef3c7;
-  background-image:
-    radial-gradient(#d97706 1px, transparent 1px),
-    radial-gradient(#f59e0b 1px, transparent 1px);
-  background-size: 16px 16px;
-  background-position: 0 0, 8px 8px;
+/* ---------------- ANIMASI PETA JALUR BERTEMA ---------------- */
+.map-flight-dash {
+  animation: flightFlow 1.6s linear infinite;
 }
 
-/* === PENUNJUK KATA CERITA MINI === */
-.story-word-active {
-  background: #fde047 !important;
-  color: #451a03 !important;
-  transform: scale(1.12);
-  box-shadow: 0 4px 0 #d97706;
+@keyframes flightFlow {
+  0% { stroke-dashoffset: 38; }
+  100% { stroke-dashoffset: 0; }
 }
 
-/* === KILAU MAINAN 3D (GLOSSY TOY BUTTONS) === */
-.btn-3d {
-  position: relative;
-  overflow: hidden;
-}
-.btn-3d::before {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 8%;
-  right: 8%;
-  height: 36%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 100%);
-  border-radius: 999px;
-  pointer-events: none;
+.star-twinkle {
+  animation: twinkleStar 2.6s ease-in-out infinite;
 }
 
-/* === ANIMASI BINTANG BERKILAU DI HEADER === */
-@keyframes starPop {
-  0%, 100% { transform: scale(1) rotate(0deg); }
-  50% { transform: scale(1.18) rotate(8deg); }
-}
-.star-wiggle {
-  display: inline-block;
-  animation: starPop 2.4s ease-in-out infinite;
+@keyframes twinkleStar {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.35); }
 }
 
-/* === KARTU PULAU LEBIH CERIA === */
-.world-panel {
-  box-shadow: 0 8px 0 rgba(15, 23, 42, 0.06), 0 12px 24px -8px rgba(15, 23, 42, 0.08);
+.vehicle-hover {
+  animation: vehicleFloat 2.1s ease-in-out infinite;
+}
+
+@keyframes vehicleFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+.thruster-flame {
+  transform-origin: 40px 62px;
+  animation: flameFlicker 0.18s ease-in-out infinite alternate;
+}
+
+@keyframes flameFlicker {
+  0% { transform: scaleY(0.82) scaleX(0.92); opacity: 0.85; }
+  100% { transform: scaleY(1.18) scaleX(1.06); opacity: 1; }
+}
+
+.planet-glow-active {
+  animation: planetPulse 2s ease-in-out infinite;
+}
+
+@keyframes planetPulse {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.06); filter: brightness(1.12); }
 }
