@@ -30,6 +30,12 @@ VOICES_TO_BUILD = ["Kore"]
 
 # Daftar nama anak agar sapaan & pujian kuis ikut ter-generate
 DAFTAR_NAMA_ANAK = ["Azki", "Affan"]
+for _extra in os.environ.get("EXTRA_NAMES", "").split(","):
+    if _extra.strip() and _extra.strip() not in DAFTAR_NAMA_ANAK:
+        DAFTAR_NAMA_ANAK.append(_extra.strip())
+
+# Batas audio per sekali jalan (0 = tanpa batas saat dijalankan di PC)
+MAX_CLIPS = int(os.environ.get("MAX_CLIPS", "0") or "0")
 
 # Jeda normal antar request (detik) agar ramah kuota per menit Gemini
 DELAY_SECONDS = 2.6
@@ -176,48 +182,62 @@ def collect_all_texts(missions):
     return ordered
 
 
-def fetch_gemini_pcm(api_key, voice_id, text):
+def fetch_gemini_pcm(api_key, voice_id, text, attempt=1):
     prefix = VOICE_PREFIX.get(voice_id, "Bacakan dengan suara ramah dan jelas untuk anak belajar membaca: ")
+
+    # Variasi prompt tiap percobaan agar tidak dianggap percakapan teks biasa
+    if attempt == 1:
+        prompt_text = f'{prefix}"{text}"'
+    elif attempt == 2:
+        prompt_text = f'Ucapkan dengan ceria: "{text}"'
+    else:
+        prompt_text = text
+
     payload = {
-        "contents": [{"parts": [{"text": f"{prefix}{text}"}]}],
+        "contents": [{"parts": [{"text": prompt_text}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {
                 "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_id}}
             },
         },
-        "model": "gemini-2.5-flash-preview-tts",
     }
     body = json.dumps(payload).encode("utf-8")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key}"
 
-    models = ["gemini-2.5-flash-preview-tts", "gemini-2.5-flash"]
-    last_err = None
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            cand = (data.get("candidates") or [{}])[0]
+            parts = cand.get("content", {}).get("parts") or []
 
-    for model_name in models:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
-        req = urllib.request.Request(
-            url,
-            data=body,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                inline = data["candidates"][0]["content"]["parts"][0]["inlineData"]
-                pcm_bytes = base64.b64decode(inline["data"])
-                mime = inline.get("mimeType", "")
-                m = re.search(r"rate=(\d+)", mime)
-                sample_rate = int(m.group(1)) if m else 24000
-                return pcm_bytes, sample_rate
-        except urllib.error.HTTPError as e:
-            if e.code == 429:
-                raise RuntimeError("429")
-            last_err = f"HTTP {e.code}"
-        except Exception as e:
-            last_err = str(e)
+            inline = None
+            for part in parts:
+                if isinstance(part, dict) and "inlineData" in part:
+                    inline = part["inlineData"]
+                    break
 
-    raise RuntimeError(last_err or "Gagal menghubungi Gemini TTS")
+            if not inline or not inline.get("data"):
+                reason = cand.get("finishReason", "NO_AUDIO")
+                raise RuntimeError(f"Bukan audio ({reason})")
+
+            pcm_bytes = base64.b64decode(inline["data"])
+            mime = inline.get("mimeType", "")
+            m = re.search(r"rate=(\d+)", mime)
+            sample_rate = int(m.group(1)) if m else 24000
+            return pcm_bytes, sample_rate
+    except urllib.error.HTTPError as e:
+        if e.code == 429:
+            raise RuntimeError("429")
+        raise RuntimeError(f"HTTP {e.code}")
+    except Exception as e:
+        raise RuntimeError(f"Koneksi/Timeout: {e}")
 
 
 def save_audio_file(voice_id, text, pcm_bytes, sample_rate):
@@ -307,6 +327,9 @@ def main():
             print("Semua audio untuk karakter ini sudah lengkap!")
             continue
 
+        downloaded_now = 0
+        consecutive_fail = 0
+
         for idx, txt in enumerate(pending, start=1):
             key = f"{voice_id}::{txt}"
             short_txt = (txt[:42] + "...") if len(txt) > 45 else txt
@@ -315,7 +338,7 @@ def main():
             for attempt in range(1, 6):
                 try:
                     print(f"[{idx}/{len(pending)}] Unduh: {short_txt}", end=" ", flush=True)
-                    pcm, sr = fetch_gemini_pcm(api_key, voice_id, txt)
+                    pcm, sr = fetch_gemini_pcm(api_key, voice_id, txt, attempt)
                     rel_file = save_audio_file(voice_id, txt, pcm, sr)
                     manifest["clips"][key] = rel_file
                     save_manifest(manifest)
@@ -330,8 +353,18 @@ def main():
                         print(f"-> Gagal ({err}). Coba lagi 5 dtk...")
                         time.sleep(5)
 
-            if not success:
+            if success:
+                downloaded_now += 1
+                consecutive_fail = 0
+                if MAX_CLIPS > 0 and downloaded_now >= MAX_CLIPS:
+                    print(f"\nTarget batch {MAX_CLIPS} audio tercapai! Menyimpan progres dulu...")
+                    break
+            else:
+                consecutive_fail += 1
                 print(f"Melewati sementara: {short_txt} (bisa jalankan ulang skrip nanti)")
+                if consecutive_fail >= 3:
+                    print("\nGagal 3x berturut-turut (kemungkinan kuota harian penuh). Menyimpan progres yang sudah jadi...")
+                    break
 
             if idx < len(pending):
                 time.sleep(DELAY_SECONDS)

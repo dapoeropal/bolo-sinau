@@ -1,0 +1,58 @@
+name: Generate Audio BOLO
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_clips:
+        description: "Jumlah audio per sekali jalan (kosongkan/60 biar aman)"
+        required: false
+        default: "60"
+      extra_names:
+        description: "Tambah nama anak baru (opsional, pisah koma. Misal: Zahra, Budi)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Ambil isi repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pastikan ffmpeg tersedia (kompres MP3 ringan)
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+
+      - name: Jalankan build_audio.py
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MAX_CLIPS: ${{ inputs.max_clips }}
+          EXTRA_NAMES: ${{ inputs.extra_names }}
+        run: python build_audio.py
+
+      - name: Simpan hasil audio ke GitHub
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add audio/
+          if git diff --cached --quiet; then
+            echo "Tidak ada audio baru yang perlu disimpan."
+          else
+            git commit -m "Auto-generate paket audio AI"
+            git pull --rebase origin ${{ github.ref_name }} || true
+            git push
+          fi
