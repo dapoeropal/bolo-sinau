@@ -1,5 +1,5 @@
 // Service Worker - BOLO Sinau Moco Tulis (Auto-Update & Offline Ready)
-const CACHE_NAME = "bolo-sinau-v16";
+const CACHE_NAME = "bolo-sinau-v19";
 
 const CORE_ASSETS = [
   "./",
@@ -12,6 +12,8 @@ const CORE_ASSETS = [
   "./reward-shop.js",
   "./balloon-game.js",
   "./world-map.js",
+  "./story-report.js",
+  "./exam-center.js",
   "./app.js",
   "./manifest.json",
   "./icon.png"

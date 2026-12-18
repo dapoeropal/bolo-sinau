@@ -183,8 +183,30 @@
   }
 
   // ============================================================
-  // EKSTRAK DAFTAR TEKS PER HARI (COCOK 100% DENGAN app.js)
+  // EKSTRAK DAFTAR TEKS FULL (BELAJAR + LATIHAN + UJIAN + SAPAAN)
   // ============================================================
+  const BALLOON_TARGETS = [
+    "A", "I", "U", "E", "O",
+    "BA", "BI", "BU", "CA", "CI", "CU", "DA", "DI", "DU", "GA", "GI", "GU",
+    "KA", "KI", "KU", "LA", "LI", "LU", "MA", "MI", "MU", "NA", "NI", "NU",
+    "PA", "PI", "PU", "RA", "RO", "RU", "SA", "SI", "SU", "TA", "TI", "TO",
+    "BACA", "BUKU", "MATA", "KAKI", "NASI", "SUSU", "SAPI", "ROTI",
+    "TOPI", "DADU", "KUDA", "BOLA", "GIGI", "GULA", "PITA", "JARI",
+    "RUSA", "TALI", "MEJA", "LABU"
+  ];
+
+  const STUDIO_READ_TEXTS = [
+    "BACA BUKU", "MATA KAKI", "SAPI SUSU", "ROTI MADU",
+    "BOLA BIRU", "KUDA LARI", "TOPI BARU", "NASI TAHU",
+    "MAKAN NASI", "MINUM SUSU", "BUNGA MAWAR", "BURUNG TERBANG",
+    "NYANYI LAGU", "BEBEK BERENANG", "PISANG KUNING", "PENSIL WARNA",
+    "Ini buku Budi. Budi suka baca buku.",
+    "Ibu masak nasi di dapur. Nasi ibu enak sekali.",
+    "Kucing Budi lucu. Kucing suka makan ikan.",
+    "Pagi ini hari cerah. Ayah dan Budi main bola.",
+    "Saya pintar membaca. Membaca buku itu sangat seru."
+  ];
+
   function getActivitySpeechText(activity) {
     if (!activity) return "";
     if (activity.tipe === "fonem" || activity.tipe === "suara-gambar") {
@@ -194,7 +216,7 @@
       return activity.audioHasil || `Ayo baca bersama: ${activity.hasil}.`;
     }
     if (activity.tipe === "tulis") {
-      return `Ayo menulis ${activity.huruf}. Ikuti bayangannya pelan-pelan ya!`;
+      return `Ayo menulis ${activity.huruf}. Ikuti angka dan lampu yang bergerak ya!`;
     }
     if (activity.tipe === "tebak") {
       return activity.soal;
@@ -209,6 +231,60 @@
       if (t) set.add(t);
     });
     return Array.from(set);
+  }
+
+  function getExtraPacks() {
+    const missions = window.MISI_30_HARI || [];
+
+    // 1. Paket Latihan Game Balon
+    const balloonTexts = BALLOON_TARGETS.map((t) => `Pecahkan balon ${t}!`);
+
+    // 2. Paket Latihan Studio Baca & Contoh Pelafalan Misi
+    const readingSet = new Set(STUDIO_READ_TEXTS);
+    missions.forEach((day) => {
+      (day.aktivitas || []).forEach((act) => {
+        if ((act.tipe === "fonem" || act.tipe === "suara-gambar") && (act.kata || act.huruf)) {
+          readingSet.add(act.kata || act.huruf);
+        } else if (act.tipe === "blending" && act.hasil) {
+          readingSet.add(act.hasil);
+        }
+      });
+    });
+
+    // 3. Paket Mode Ujian Bintang (instruksi + soal dengar)
+    const examSet = new Set([
+      "Manakah tulisan yang cocok dengan gambar ini?",
+      "Sekarang giliran kamu! Bacalah tulisan di layar dengan suara lantang!"
+    ]);
+    missions.forEach((day) => {
+      (day.aktivitas || []).forEach((act) => {
+        if (act.tipe === "blending" && act.hasil) {
+          examSet.add(`Pilih tulisan yang berbunyi: ${String(act.hasil).toUpperCase()}`);
+        } else if ((act.tipe === "fonem" || act.tipe === "suara-gambar") && act.huruf) {
+          examSet.add(`Pilih tulisan yang berbunyi: ${String(act.huruf).toUpperCase()}`);
+        }
+      });
+    });
+
+    // 4. Paket Sapaan Profil Anak & Pujian Kuis
+    const greetSet = new Set(["Ayo coba lagi, pasti bisa!"]);
+    try {
+      const savedProfiles = JSON.parse(localStorage.getItem("bolo_profiles_v1") || "[]");
+      savedProfiles.forEach((p) => {
+        if (p && p.isFilled && p.name) {
+          const nama = String(p.name).trim();
+          greetSet.add(`Halo ${nama}! Selamat datang di Bolo Sinau! Ayo kita belajar membaca bersama!`);
+          greetSet.add(`Hore! Jawabanmu benar ${nama}! Hebat!`);
+        }
+      });
+    } catch {}
+
+    return [
+      { id: "latihan_balon", badge: "LATIHAN", title: "🎈 Game Balon Suku Kata", texts: balloonTexts },
+      { id: "latihan_baca", badge: "LATIHAN", title: "🎤 Studio & Contoh Baca AI", texts: Array.from(readingSet) },
+      { id: "ujian", badge: "UJIAN", title: "🏆 Mode Ujian Bintang (Semua Soal)", texts: Array.from(examSet) },
+      { id: "sapaan", badge: "SAPAAN", title: "👋 Sapaan Profil Anak & Kuis", texts: Array.from(greetSet) }
+    ];
   }
 
   // ============================================================
@@ -307,10 +383,10 @@
   // ============================================================
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  async function downloadDays(dayList) {
+  async function downloadQueue(rawItems) {
     const key = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
     if (!key) {
-      statusText = "🔑 Isi API Key Gemini dulu lalu klik Simpan Key sebelum mengunduh Suara AI.";
+      statusText = "🔑 Isi API Key Gemini dulu lalu klik Simpan sebelum mengunduh Suara AI.";
       renderModal();
       return;
     }
@@ -320,19 +396,21 @@
     progressPct = 0;
 
     const savedKeys = await getSavedKeysForVoice(selectedAiVoice);
+    const seen = new Set();
     const queue = [];
-    dayList.forEach((day) => {
-      getDayTexts(day).forEach((text) => {
-        const k = `${selectedAiVoice}::${text}`;
-        if (!savedKeys.has(k)) {
-          queue.push({ hari: day.hari, text });
-        }
-      });
+
+    rawItems.forEach((item) => {
+      if (!item.text || seen.has(item.text)) return;
+      seen.add(item.text);
+      const k = `${selectedAiVoice}::${item.text}`;
+      if (!savedKeys.has(k)) {
+        queue.push(item);
+      }
     });
 
     if (queue.length === 0) {
       isDownloading = false;
-      statusText = "✅ Semua suara pada hari tersebut sudah tersimpan di HP!";
+      statusText = "✅ Semua suara pada paket tersebut sudah tersimpan lengkap di HP!";
       renderModal();
       return;
     }
@@ -345,8 +423,8 @@
       }
 
       const item = queue[i];
-      downloadingDay = item.hari;
-      statusText = `⬇️ Mengunduh Hari ke-${item.hari} (${i + 1}/${queue.length})...`;
+      downloadingDay = item.tag;
+      statusText = `⬇️ Mengunduh ${item.label} (${i + 1}/${queue.length})...`;
       progressPct = Math.round((i / queue.length) * 100);
       renderModal();
 
@@ -362,7 +440,7 @@
         }
       } catch (err) {
         if (err.message === "429") {
-          statusText = `⚠️ Kuota per menit Gemini penuh. Tunggu 1 menit lalu klik Unduh lagi (${done} suara sebelumnya sudah aman tersimpan!).`;
+          statusText = `⚠️ Kuota per menit Gemini penuh. Tunggu 1 menit lalu klik Unduh lagi (${done} suara baru sudah aman tersimpan dan otomatis dilanjutkan!).`;
         } else {
           statusText = `⚠️ Gagal mengunduh (${err.message}). Cek koneksi internet atau API Key.`;
         }
@@ -378,6 +456,49 @@
     isDownloading = false;
     downloadingDay = null;
     renderModal();
+  }
+
+  function downloadDays(dayList) {
+    const items = [];
+    dayList.forEach((day) => {
+      getDayTexts(day).forEach((text) => {
+        items.push({ tag: `day-${day.hari}`, label: `Hari ke-${day.hari}`, text });
+      });
+    });
+    return downloadQueue(items);
+  }
+
+  function downloadExtraPack(packId) {
+    const pack = getExtraPacks().find((p) => p.id === packId);
+    if (!pack) return;
+    const items = pack.texts.map((text) => ({
+      tag: `pack-${pack.id}`,
+      label: pack.title,
+      text
+    }));
+    return downloadQueue(items);
+  }
+
+  function downloadFullAllInOne() {
+    const missions = window.MISI_30_HARI || [];
+    const items = [];
+    // Urutan prioritas: Sapaan -> 30 Hari Belajar -> Latihan -> Ujian
+    const extras = getExtraPacks();
+    const sapaan = extras.find((p) => p.id === "sapaan");
+    if (sapaan) {
+      sapaan.texts.forEach((text) => items.push({ tag: `pack-${sapaan.id}`, label: sapaan.title, text }));
+    }
+    missions.forEach((day) => {
+      getDayTexts(day).forEach((text) => {
+        items.push({ tag: `day-${day.hari}`, label: `Hari ke-${day.hari}`, text });
+      });
+    });
+    extras
+      .filter((p) => p.id !== "sapaan")
+      .forEach((pack) => {
+        pack.texts.forEach((text) => items.push({ tag: `pack-${pack.id}`, label: pack.title, text }));
+      });
+    return downloadQueue(items);
   }
 
   // ============================================================
@@ -520,9 +641,57 @@
     // ---------------- TAB 1: SUARA AI (DOWNLOAD DULU) ----------------
     if (activeTab === "ai") {
       const savedKeys = await getSavedKeysForVoice(selectedAiVoice);
-      let totalCompleteDays = 0;
+      const extraPacks = getExtraPacks();
+
+      // Hitung total unik gabungan (Belajar + Latihan + Ujian + Sapaan)
+      const allUniqueTexts = new Set();
+      missions.forEach((d) => getDayTexts(d).forEach((t) => allUniqueTexts.add(t)));
+      extraPacks.forEach((p) => p.texts.forEach((t) => allUniqueTexts.add(t)));
+
+      const totalAllClips = allUniqueTexts.size;
       let totalSavedClips = 0;
-      let totalAllClips = 0;
+      allUniqueTexts.forEach((t) => {
+        if (savedKeys.has(`${selectedAiVoice}::${t}`)) totalSavedClips++;
+      });
+
+      let totalCompleteDays = 0;
+
+      const extraRowsHtml = extraPacks
+        .map((pack) => {
+          const savedCount = pack.texts.filter((t) => savedKeys.has(`${selectedAiVoice}::${t}`)).length;
+          const isFull = pack.texts.length > 0 && savedCount === pack.texts.length;
+          const isActiveDl = isDownloading && downloadingDay === `pack-${pack.id}`;
+
+          return `
+            <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl border-2 ${
+              isFull
+                ? "bg-emerald-50 border-emerald-200"
+                : isActiveDl
+                  ? "bg-sky-50 border-sky-300"
+                  : "bg-violet-50/60 border-violet-200"
+            }">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="whitespace-nowrap shrink-0 text-[10px] font-black px-2 py-0.5 rounded-full ${
+                    isFull ? "bg-emerald-500 text-white" : "bg-violet-200 text-violet-800"
+                  }">${pack.badge}</span>
+                  <span class="text-xs font-extrabold text-slate-700 truncate">${escapeHtml(pack.title)}</span>
+                </div>
+                <div class="text-[11px] font-bold ${isFull ? "text-emerald-600" : "text-slate-500"}">
+                  ${isFull ? "✅ Siap Offline" : `${savedCount}/${pack.texts.length} audio tersimpan`}
+                </div>
+              </div>
+              ${
+                isFull
+                  ? `<span class="whitespace-nowrap shrink-0 text-xs font-black text-emerald-600 px-2">✓ Siap</span>`
+                  : `<button type="button" data-vm-dl-pack="${pack.id}" ${isDownloading ? "disabled" : ""} class="btn-3d btn-3d-violet whitespace-nowrap shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold disabled:opacity-40 cursor-pointer">
+                      ${isActiveDl ? "⏳..." : "⬇️ Unduh"}
+                    </button>`
+              }
+            </div>
+          `;
+        })
+        .join("");
 
       const dayRowsHtml = missions
         .map((day) => {
@@ -530,10 +699,8 @@
           const savedCount = texts.filter((t) => savedKeys.has(`${selectedAiVoice}::${t}`)).length;
           const isFull = texts.length > 0 && savedCount === texts.length;
           if (isFull) totalCompleteDays++;
-          totalSavedClips += savedCount;
-          totalAllClips += texts.length;
 
-          const isActiveDl = isDownloading && downloadingDay === day.hari;
+          const isActiveDl = isDownloading && downloadingDay === `day-${day.hari}`;
 
           return `
             <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl border-2 ${
@@ -605,27 +772,39 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-emerald-900 pt-0.5">
-              <span>📊 Riwayat: <strong>${totalCompleteDays}/30 Hari</strong> (${totalSavedClips}/${totalAllClips})</span>
+              <span>📊 Total Paket: <strong>${totalSavedClips}/${totalAllClips} audio</strong> (${totalCompleteDays}/30 Hari)</span>
               <button id="vm-btn-clear-ai" type="button" ${isDownloading || totalSavedClips === 0 ? "disabled" : ""} class="text-rose-500 hover:underline disabled:opacity-40 cursor-pointer">
                 🗑️ Hapus Cache
               </button>
             </div>
           </div>
 
-          <!-- Tombol Unduh Batch -->
-          <div class="grid ${isDownloading ? "grid-cols-1" : "grid-cols-2"} gap-2.5">
+          <!-- Tombol Unduh 1 Paket Full -->
+          <div class="space-y-2">
             ${
               isDownloading
-                ? `<button id="vm-btn-stop" type="button" class="btn-3d bg-rose-500 text-white px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold cursor-pointer">⏹️ Hentikan Download</button>`
-                : `<button id="vm-btn-dl-next3" type="button" class="btn-3d btn-3d-amber px-3 py-2.5 rounded-2xl text-xs font-extrabold leading-tight cursor-pointer">⚡ Unduh 3 Hari Berikutnya</button>
-                   <button id="vm-btn-dl-all" type="button" class="btn-3d btn-3d-sky px-3 py-2.5 rounded-2xl text-xs font-extrabold leading-tight cursor-pointer">📦 Unduh Semua (30 Hari)</button>`
+                ? `<button id="vm-btn-stop" type="button" class="btn-3d bg-rose-500 text-white w-full px-4 py-3 rounded-2xl text-xs sm:text-sm font-extrabold cursor-pointer">⏹️ Hentikan Download</button>`
+                : `<button id="vm-btn-dl-all" type="button" class="btn-3d btn-3d-sky w-full px-4 py-3 rounded-2xl text-xs sm:text-sm font-fredoka font-bold cursor-pointer">
+                    📦 Unduh 1 Paket Full (Belajar + Latihan + Ujian)
+                  </button>
+                  <button id="vm-btn-dl-next3" type="button" class="btn-3d btn-3d-amber w-full px-3 py-2 rounded-2xl text-xs font-extrabold cursor-pointer">
+                    ⚡ Cicil 3 Hari Belajar Berikutnya
+                  </button>`
             }
           </div>
 
-          <!-- Daftar Riwayat 30 Hari -->
+          <!-- Paket Latihan, Ujian & Sapaan -->
+          <div class="space-y-2 pt-1">
+            <div class="text-[11px] font-black text-violet-700 uppercase tracking-wider px-1">
+              Paket Latihan, Ujian &amp; Sapaan:
+            </div>
+            ${extraRowsHtml}
+          </div>
+
+          <!-- Daftar Riwayat 30 Hari Belajar -->
           <div class="space-y-2 pt-1">
             <div class="text-[11px] font-black text-slate-500 uppercase tracking-wider px-1">
-              Daftar Misi 30 Hari:
+              Paket Belajar (Misi 30 Hari):
             </div>
             ${dayRowsHtml}
           </div>
@@ -899,7 +1078,13 @@
       });
 
       document.getElementById("vm-btn-dl-all")?.addEventListener("click", () => {
-        downloadDays(missions);
+        downloadFullAllInOne();
+      });
+
+      container.querySelectorAll("[data-vm-dl-pack]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          downloadExtraPack(btn.getAttribute("data-vm-dl-pack"));
+        });
       });
 
       container.querySelectorAll("[data-vm-dl-day]").forEach((btn) => {

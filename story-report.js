@@ -817,6 +817,8 @@
           }
         </div>
 
+        ${window.BoloExamCenter ? window.BoloExamCenter.renderExamReportSummary(pid) : ""}
+
         <!-- Catatan Terbaru -->
         <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3.5 space-y-2">
           <div class="text-xs font-black text-slate-600 uppercase tracking-wider">

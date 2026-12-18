@@ -642,6 +642,7 @@
     voice: storage.get("bolo_voice", "local"),
     theme: storage.get("bolo_theme", "sky"),
     mapView: storage.get("bolo_map_view", "path"),
+    homeTab: storage.get("bolo_home_tab", "belajar"), // "belajar" | "latihan" | "ujian"
     parentLockEnabled: storage.get("bolo_parent_lock", false),
     isSpeaking: false,
     isTtsLoading: false,
@@ -1252,6 +1253,38 @@
     state.mapView = view;
     storage.set("bolo_map_view", view);
     render();
+  }
+
+  function setHomeTab(tab) {
+    playSfx("pop");
+    state.homeTab = tab;
+    storage.set("bolo_home_tab", tab);
+    render();
+  }
+
+  function openExamStage(stageId) {
+    const profile = getActiveProfile();
+    if (!profile || !window.BoloExamCenter) return;
+    stopSpeech();
+    playSfx("pop");
+    window.BoloExamCenter.startExam({
+      stageId,
+      profile,
+      onSfx: playSfx,
+      onSpeak: speakText,
+      onStopSpeech: stopSpeech,
+      onStarBurst: spawnStarBurst,
+      onComplete({ stars, score, stageTitle }) {
+        if (stars > 0) {
+          updateActiveProfile((p) => {
+            p.starCount += stars;
+          });
+        }
+        recordDailyActivity();
+        render();
+        showToast(`🏆 ${stageTitle} selesai! Skor ${score} (+${stars} ⭐)`);
+      }
+    });
   }
 
   // ============================================================
@@ -2566,20 +2599,11 @@
                 nextDay
                   ? `
                 <button id="btn-play-next-day" data-next-idx="${nextIdx}" type="button" class="btn-3d btn-3d-amber px-5 py-2.5 rounded-2xl font-fredoka font-bold text-base flex items-center gap-1.5 cursor-pointer">
-                  <span>▶</span> Hari ke-${nextDay.hari}
+                  <span>▶</span> Lanjut Hari ke-${nextDay.hari}
                 </button>
               `
                   : ""
               }
-              <button id="btn-open-story-book" type="button" class="btn-3d btn-3d-violet px-4 py-2.5 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
-                📖 Baca Cerita
-              </button>
-              <button id="btn-open-balloon-game" type="button" class="btn-3d bg-rose-500 hover:bg-rose-600 text-white px-4 py-2.5 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
-                🎈 Balon
-              </button>
-              <button id="btn-open-reading-studio" type="button" class="btn-3d btn-3d-sky px-4 py-2.5 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
-                🎤 Skor Baca
-              </button>
               <button id="btn-open-shop" type="button" class="btn-3d bg-white text-amber-800 px-4 py-2.5 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
                 🛍️ Toko (${stickerCount})
               </button>
@@ -2596,26 +2620,95 @@
           </div>
         </div>
 
-        ${renderStreakTreasureCard(profile)}
-
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <div class="flex flex-wrap items-center gap-1.5">${themeBarHtml}</div>
-
-          <div class="inline-flex bg-white/85 p-1 rounded-2xl border-2 border-white shadow-sm gap-1">
-            <button type="button" data-map-view="path" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-              state.mapView === "path" ? "bg-emerald-500 text-white shadow-sm" : "text-slate-600"
-            }">
-              🗺️ Peta Jalur
-            </button>
-            <button type="button" data-map-view="grid" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-              state.mapView === "grid" ? "bg-emerald-500 text-white shadow-sm" : "text-slate-600"
-            }">
-              ⊞ Daftar
-            </button>
-          </div>
+        <!-- 3 TAB UTAMA: BELAJAR | LATIHAN | UJIAN -->
+        <div class="bg-white/95 backdrop-blur-md p-1.5 rounded-3xl border-2 border-white shadow-md grid grid-cols-3 gap-1.5">
+          <button type="button" data-home-tab="belajar" class="py-2.5 sm:py-3 px-2 rounded-2xl font-fredoka font-bold text-sm sm:text-base transition flex items-center justify-center gap-1.5 cursor-pointer ${
+            state.homeTab === "belajar"
+              ? "bg-gradient-to-b from-emerald-400 to-emerald-500 text-white shadow-md"
+              : "text-slate-600 hover:bg-slate-100"
+          }">
+            <span>🗺️</span><span>Belajar</span>
+          </button>
+          <button type="button" data-home-tab="latihan" class="py-2.5 sm:py-3 px-2 rounded-2xl font-fredoka font-bold text-sm sm:text-base transition flex items-center justify-center gap-1.5 cursor-pointer ${
+            state.homeTab === "latihan"
+              ? "bg-gradient-to-b from-violet-400 to-violet-600 text-white shadow-md"
+              : "text-slate-600 hover:bg-slate-100"
+          }">
+            <span>🎮</span><span>Latihan</span>
+          </button>
+          <button type="button" data-home-tab="ujian" class="py-2.5 sm:py-3 px-2 rounded-2xl font-fredoka font-bold text-sm sm:text-base transition flex items-center justify-center gap-1.5 cursor-pointer ${
+            state.homeTab === "ujian"
+              ? "bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-md"
+              : "text-slate-600 hover:bg-slate-100"
+          }">
+            <span>🏆</span><span>Ujian</span>
+          </button>
         </div>
 
-        <div class="space-y-5">${worldsHtml}</div>
+        ${
+          state.homeTab === "belajar"
+            ? `
+          ${renderStreakTreasureCard(profile)}
+
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">${themeBarHtml}</div>
+
+            <div class="inline-flex bg-white/85 p-1 rounded-2xl border-2 border-white shadow-sm gap-1">
+              <button type="button" data-map-view="path" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                state.mapView === "path" ? "bg-emerald-500 text-white shadow-sm" : "text-slate-600"
+              }">
+                🗺️ Peta Jalur
+              </button>
+              <button type="button" data-map-view="grid" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                state.mapView === "grid" ? "bg-emerald-500 text-white shadow-sm" : "text-slate-600"
+              }">
+                ⊞ Daftar
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-5">${worldsHtml}</div>
+        `
+            : state.homeTab === "latihan"
+              ? `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 card-enter">
+            <button id="btn-open-balloon-game" type="button" class="toy-card rounded-3xl p-5 border-[3px] border-rose-300 bg-gradient-to-br from-rose-50 to-orange-50 text-left flex items-center gap-4 hover:scale-[1.01] transition cursor-pointer">
+              <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-400 to-rose-600 text-3xl flex items-center justify-center shadow-md shrink-0">🎈</div>
+              <div>
+                <h4 class="font-fredoka text-lg font-bold text-slate-800">Pecahkan Balon Suku Kata</h4>
+                <p class="text-xs font-bold text-slate-500 mt-0.5">Game cepat melatih refleks membaca &amp; panen bintang ⭐</p>
+              </div>
+            </button>
+
+            <button id="btn-open-story-book" type="button" class="toy-card rounded-3xl p-5 border-[3px] border-violet-300 bg-gradient-to-br from-violet-50 to-indigo-50 text-left flex items-center gap-4 hover:scale-[1.01] transition cursor-pointer">
+              <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-400 to-indigo-600 text-3xl flex items-center justify-center shadow-md shrink-0">📖</div>
+              <div>
+                <h4 class="font-fredoka text-lg font-bold text-slate-800">Buku Cerita Kata Demi Kata</h4>
+                <p class="text-xs font-bold text-slate-500 mt-0.5">Cerita seru pakai nama ${escapeHtml(profile.name)} dengan sorotan warna</p>
+              </div>
+            </button>
+
+            <button id="btn-open-reading-studio" type="button" class="toy-card rounded-3xl p-5 border-[3px] border-sky-300 bg-gradient-to-br from-sky-50 to-cyan-50 text-left flex items-center gap-4 hover:scale-[1.01] transition cursor-pointer">
+              <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-3xl flex items-center justify-center shadow-md shrink-0">🎤</div>
+              <div>
+                <h4 class="font-fredoka text-lg font-bold text-slate-800">Studio Skor Baca AI</h4>
+                <p class="text-xs font-bold text-slate-500 mt-0.5">Latih pelafalan per kata (Hijau/Kuning/Merah) + tulis soal sendiri</p>
+              </div>
+            </button>
+
+            <button id="btn-latihan-shop" type="button" class="toy-card rounded-3xl p-5 border-[3px] border-amber-300 bg-gradient-to-br from-amber-50 to-yellow-50 text-left flex items-center gap-4 hover:scale-[1.01] transition cursor-pointer">
+              <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-3xl flex items-center justify-center shadow-md shrink-0">🛍️</div>
+              <div>
+                <h4 class="font-fredoka text-lg font-bold text-slate-800">Toko Aksesoris &amp; Stiker</h4>
+                <p class="text-xs font-bold text-slate-500 mt-0.5">Tukar bintang untuk hias BOLO &amp; koleksi ${stickerCount} stiker</p>
+              </div>
+            </button>
+          </div>
+        `
+              : window.BoloExamCenter
+                ? window.BoloExamCenter.renderExamTab({ profile })
+                : ""
+        }
       </div>
     `;
   }
@@ -3380,10 +3473,19 @@
     }
 
     if (state.screen === "home") {
+      document.querySelectorAll("[data-home-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => setHomeTab(btn.getAttribute("data-home-tab")));
+      });
+
+      document.querySelectorAll("[data-start-exam]").forEach((btn) => {
+        btn.addEventListener("click", () => openExamStage(btn.getAttribute("data-start-exam")));
+      });
+
       document.getElementById("btn-open-story-book")?.addEventListener("click", () => openStoryAndReport("story"));
       document.getElementById("btn-open-balloon-game")?.addEventListener("click", openBalloonGame);
       document.getElementById("btn-open-reading-studio")?.addEventListener("click", openReadingStudio);
       document.getElementById("btn-open-shop")?.addEventListener("click", openRewardShop);
+      document.getElementById("btn-latihan-shop")?.addEventListener("click", openRewardShop);
       document.getElementById("btn-hero-mascot-shop")?.addEventListener("click", openRewardShop);
 
       document.querySelectorAll("[data-claim-chest]").forEach((btn) => {
