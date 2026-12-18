@@ -900,11 +900,6 @@
       return;
     }
 
-    if (allowFallback && state.voice !== "custom" && !state.apiKey.trim()) {
-      speakLocal(text, rate);
-      return;
-    }
-
     unlockAudioPlayerSync();
 
     if (state.voice === "custom") {
@@ -1730,7 +1725,8 @@
     showToast(`🎙️ Suara aktif: ${chosen ? chosen.name : newVoiceId}`);
     render();
 
-    if (!fromModal && newVoiceId !== "local" && newVoiceId !== "custom" && !state.apiKey.trim()) {
+    const hasBundled = window.BoloVoiceManager?.hasStaticVoice?.(newVoiceId);
+    if (!fromModal && !hasBundled && newVoiceId !== "local" && newVoiceId !== "custom" && !state.apiKey.trim()) {
       openVoiceSettings();
     }
   }
@@ -3693,4 +3689,13 @@
   }
 
   render();
+
+  if (window.BoloVoiceManager?.getStaticManifest) {
+    window.BoloVoiceManager.getStaticManifest().then((m) => {
+      if (localStorage.getItem("bolo_voice") === null && Array.isArray(m.voices) && m.voices.length > 0) {
+        state.voice = m.voices[0];
+        render();
+      }
+    });
+  }
 })();

@@ -55,6 +55,33 @@
   let recordingTextKey = null;
 
   let onVoiceSelectCallback = null;
+  let staticManifestCache = null;
+  let staticManifestPromise = null;
+
+  function loadStaticManifest() {
+    if (staticManifestPromise) return staticManifestPromise;
+    staticManifestPromise = fetch("./audio/manifest.json", { cache: "no-cache" })
+      .then((res) => (res.ok ? res.json() : { voices: [], clips: {} }))
+      .then((data) => {
+        staticManifestCache = {
+          voices: Array.isArray(data?.voices) ? data.voices : [],
+          clips: data?.clips && typeof data.clips === "object" ? data.clips : {}
+        };
+        return staticManifestCache;
+      })
+      .catch(() => {
+        staticManifestCache = { voices: [], clips: {} };
+        return staticManifestCache;
+      });
+    return staticManifestPromise;
+  }
+
+  function hasStaticVoice(voiceId) {
+    return Boolean(staticManifestCache && staticManifestCache.voices.includes(voiceId));
+  }
+
+  // Mulai muat manifest folder audio/ di latar
+  loadStaticManifest();
 
   // ============================================================
   // INDEXEDDB HELPER (PENYIMPANAN PERMANEN DI HP)
@@ -106,6 +133,18 @@
   async function getAudioUrl(voiceId, text) {
     const key = `${voiceId}::${text}`;
     if (objectUrlCache[key]) return objectUrlCache[key];
+
+    // 1. Cek paket audio statis yang ditanam di folder audio/ GitHub
+    const manifest = await loadStaticManifest();
+    if (manifest.clips && manifest.clips[key]) {
+      const staticPath = manifest.clips[key].startsWith("./")
+        ? manifest.clips[key]
+        : `./${manifest.clips[key]}`;
+      objectUrlCache[key] = staticPath;
+      return staticPath;
+    }
+
+    // 2. Cek IndexedDB lokal di HP
     try {
       const db = await openDB();
       return await new Promise((resolve) => {
@@ -144,18 +183,28 @@
   }
 
   async function getSavedKeysForVoice(voiceId) {
+    const resultSet = new Set();
+
+    // Masukkan semua key yang sudah tertanam di folder audio/ GitHub
+    const manifest = await loadStaticManifest();
+    const prefix = `${voiceId}::`;
+    Object.keys(manifest.clips || {}).forEach((k) => {
+      if (k.startsWith(prefix)) resultSet.add(k);
+    });
+
     try {
       const db = await openDB();
-      return await new Promise((resolve) => {
+      const idbKeys = await new Promise((resolve) => {
         const tx = db.transaction(STORE_NAME, "readonly");
         const idx = tx.objectStore(STORE_NAME).index("voiceId");
         const req = idx.getAllKeys(IDBKeyRange.only(voiceId));
-        req.onsuccess = () => resolve(new Set(req.result || []));
-        req.onerror = () => resolve(new Set());
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
       });
-    } catch {
-      return new Set();
-    }
+      idbKeys.forEach((k) => resultSet.add(k));
+    } catch {}
+
+    return resultSet;
   }
 
   async function deleteVoiceCache(voiceId) {
@@ -274,6 +323,7 @@
         if (p && p.isFilled && p.name) {
           const nama = String(p.name).trim();
           greetSet.add(`Halo ${nama}! Selamat datang di Bolo Sinau! Ayo kita belajar membaca bersama!`);
+          greetSet.add(`Halo ${nama}! Selamat datang di Bolo Sinau!`);
           greetSet.add(`Hore! Jawabanmu benar ${nama}! Hebat!`);
         }
       });
@@ -1166,6 +1216,8 @@
     },
     getAudioUrl,
     saveBlob,
-    isStrictAiMode
+    isStrictAiMode,
+    getStaticManifest: loadStaticManifest,
+    hasStaticVoice
   };
 })();
