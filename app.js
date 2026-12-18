@@ -1,5 +1,8 @@
 // ============================================================
-// BOLO Sinau Moco Tulis - Tahap 3: Game Balon + Streak & Peti Harta
+// BOLO Sinau Moco Tulis - Tahap 4 Lengkap
+// Fitur: 5 Profil, 4 Tema + Peta Planet/Jalur, Baki Pasir LED,
+//        Suara AI/Rekam, Skor Baca AI, Toko & Stiker, Game Balon,
+//        Streak & Peti Harta, Buku Cerita Kata Demi Kata & Rapor
 // ============================================================
 
 (function () {
@@ -29,30 +32,9 @@
   ];
 
   const TREASURE_CHESTS = [
-    {
-      days: 1,
-      title: "Peti Perunggu",
-      icon: "🥉",
-      stars: 20,
-      bonusSticker: false,
-      rewardText: "+20 ⭐"
-    },
-    {
-      days: 3,
-      title: "Peti Perak",
-      icon: "🥈",
-      stars: 40,
-      bonusSticker: true,
-      rewardText: "+40 ⭐ & Stiker"
-    },
-    {
-      days: 7,
-      title: "Peti Emas",
-      icon: "🥇",
-      stars: 80,
-      bonusSticker: true,
-      rewardText: "+80 ⭐ & Stiker"
-    }
+    { days: 1, title: "Peti Perunggu", icon: "🥉", stars: 20, bonusSticker: false, rewardText: "+20 ⭐" },
+    { days: 3, title: "Peti Perak", icon: "🥈", stars: 40, bonusSticker: true, rewardText: "+40 ⭐ & Stiker" },
+    { days: 7, title: "Peti Emas", icon: "🥇", stars: 80, bonusSticker: true, rewardText: "+80 ⭐ & Stiker" }
   ];
 
   const THEMES = [
@@ -125,36 +107,11 @@
   ];
 
   const SLOT_THEMES = [
-    {
-      ring: "border-emerald-300",
-      softBg: "from-emerald-50 to-teal-50",
-      badge: "bg-emerald-100 text-emerald-700",
-      btn: "btn-3d-emerald"
-    },
-    {
-      ring: "border-sky-300",
-      softBg: "from-sky-50 to-blue-50",
-      badge: "bg-sky-100 text-sky-700",
-      btn: "btn-3d-sky"
-    },
-    {
-      ring: "border-violet-300",
-      softBg: "from-violet-50 to-purple-50",
-      badge: "bg-violet-100 text-violet-700",
-      btn: "btn-3d-violet"
-    },
-    {
-      ring: "border-rose-300",
-      softBg: "from-rose-50 to-pink-50",
-      badge: "bg-rose-100 text-rose-700",
-      btn: "btn-3d-amber"
-    },
-    {
-      ring: "border-amber-300",
-      softBg: "from-amber-50 to-yellow-50",
-      badge: "bg-amber-100 text-amber-800",
-      btn: "btn-3d-amber"
-    }
+    { ring: "border-emerald-300", softBg: "from-emerald-50 to-teal-50", badge: "bg-emerald-100 text-emerald-700", btn: "btn-3d-emerald" },
+    { ring: "border-sky-300", softBg: "from-sky-50 to-blue-50", badge: "bg-sky-100 text-sky-700", btn: "btn-3d-sky" },
+    { ring: "border-violet-300", softBg: "from-violet-50 to-purple-50", badge: "bg-violet-100 text-violet-700", btn: "btn-3d-violet" },
+    { ring: "border-rose-300", softBg: "from-rose-50 to-pink-50", badge: "bg-rose-100 text-rose-700", btn: "btn-3d-amber" },
+    { ring: "border-amber-300", softBg: "from-amber-50 to-yellow-50", badge: "bg-amber-100 text-amber-800", btn: "btn-3d-amber" }
   ];
 
   const storage = {
@@ -260,7 +217,6 @@
       return;
     }
 
-    // Berikan hadiah bintang + stiker kejutan (jika ada)
     profile.claimedChests.push(daysTarget);
     profile.starCount += chest.stars;
 
@@ -511,7 +467,7 @@
   }
 
   // ============================================================
-  // MANAJEMEN 5 PROFIL ANAK (+ STREAK & PETI HARTA)
+  // MANAJEMEN 5 PROFIL ANAK
   // ============================================================
   function createEmptySlot(slotNumber) {
     return {
@@ -639,8 +595,6 @@
       start: 1,
       end: 7,
       headerBg: "from-emerald-400 to-teal-500",
-      panelBg: "bg-white/85 border-emerald-300",
-      trailColor: "border-emerald-300",
       badgeBg: "bg-emerald-600 text-white"
     },
     {
@@ -650,8 +604,6 @@
       start: 8,
       end: 14,
       headerBg: "from-sky-400 to-blue-500",
-      panelBg: "bg-white/85 border-sky-300",
-      trailColor: "border-sky-300",
       badgeBg: "bg-sky-600 text-white"
     },
     {
@@ -661,8 +613,6 @@
       start: 15,
       end: 21,
       headerBg: "from-violet-400 to-purple-500",
-      panelBg: "bg-white/85 border-violet-300",
-      trailColor: "border-violet-300",
       badgeBg: "bg-violet-600 text-white"
     },
     {
@@ -672,8 +622,6 @@
       start: 22,
       end: 30,
       headerBg: "from-amber-400 to-orange-500",
-      panelBg: "bg-white/85 border-amber-300",
-      trailColor: "border-amber-300",
       badgeBg: "bg-orange-500 text-white"
     }
   ];
@@ -1061,7 +1009,7 @@
   window.BoloStopSpeech = stopSpeech;
 
   // ============================================================
-  // HELPER PROFIL AKTIF, TOKO HADIAH & GAME BALON
+  // HELPER PROFIL AKTIF & FITUR TAMBAHAN
   // ============================================================
   function saveProfiles() {
     storage.set(PROFILES_KEY, state.profiles);
@@ -1118,6 +1066,30 @@
         recordDailyActivity();
         render();
         showToast(`🎈 Yeay ${profile.name}! +${stars} Bintang dari Game Balon!`);
+      }
+    });
+  }
+
+  function openStoryAndReport(initialTab = "story") {
+    const profile = getActiveProfile();
+    if (!profile || !window.BoloStoryReport) return;
+    stopSpeech();
+    playSfx("pop");
+    window.BoloStoryReport.openModal({
+      profile,
+      initialTab,
+      onSfx: playSfx,
+      onSpeak: speakText,
+      onStopSpeech: stopSpeech,
+      onAwardStars(bonus, score) {
+        updateActiveProfile((p) => {
+          p.starCount += bonus;
+        });
+        recordDailyActivity();
+        playSfx("correct");
+        spawnStarBurst(null, null, 14);
+        showToast(`📖 Hebat ${profile.name}! Skor baca ${score} (+${bonus} Bintang!)`);
+        render();
       }
     });
   }
@@ -2146,6 +2118,20 @@
           </div>
 
           <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+            ${
+              profile
+                ? `
+              <button id="pm-btn-report" type="button" class="w-full btn-3d btn-3d-emerald p-3.5 rounded-2xl flex items-center justify-between text-left cursor-pointer">
+                <div>
+                  <div class="font-fredoka text-base font-bold">📊 Rapor Belajar ${escapeHtml(profile.name)}</div>
+                  <div class="text-[11px] font-semibold opacity-90">Lihat progres misi, rata-rata baca &amp; saran latihan</div>
+                </div>
+                <span class="text-lg">→</span>
+              </button>
+            `
+                : ""
+            }
+
             <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="text-xs font-black text-sky-900">🎙️ Suara Bolo</div>
@@ -2455,7 +2441,7 @@
                 ${
                   doneToday
                     ? "✅ Hebat! Hari ini sudah aktif belajar. Jaga terus ya!"
-                    : "Selesaikan 1 misi, Game Balon, atau Latihan Baca untuk menyalakan api 🔥!"
+                    : "Selesaikan 1 misi, Game Balon, atau Baca Cerita untuk menyalakan api 🔥!"
                 }
               </p>
             </div>
@@ -2476,95 +2462,8 @@
   }
 
   // ============================================================
-  // RENDER SCREEN 1: BERANDA PETUALANGAN BERJALUR + GAME BALON + STREAK
+  // RENDER SCREEN 1: BERANDA PETUALANGAN + CERITA KATA DEMI KATA
   // ============================================================
-  function renderWorldPathNodes(worldDays, profile, nextIdx, totalDone, world) {
-    const offsets = [
-      "justify-start sm:pl-10",
-      "justify-center",
-      "justify-end sm:pr-10",
-      "justify-center"
-    ];
-
-    return `
-      <div class="relative py-2 space-y-4 max-w-2xl mx-auto">
-        <div class="absolute top-8 bottom-8 left-1/2 -translate-x-1/2 border-l-4 border-dashed ${world.trailColor} opacity-65 pointer-events-none"></div>
-
-        ${worldDays
-          .map(({ item, idx }, localPos) => {
-            const isCompleted = profile.completedDays.includes(item.hari);
-            const isCurrent = idx === nextIdx && !isCompleted;
-            const isAccessible = state.freeMode || isCompleted || idx <= totalDone;
-            const rowAlign = offsets[localPos % offsets.length];
-
-            let nodeBg = "bg-slate-100 border-slate-300 text-slate-400 opacity-75 cursor-not-allowed day-locked";
-            let labelBg = "bg-white/80 border-slate-200 text-slate-400";
-            let starRow = `<span class="text-[11px] font-black text-slate-400">🔒 Terkunci</span>`;
-
-            if (isCompleted) {
-              nodeBg = "bg-gradient-to-b from-emerald-400 to-emerald-500 border-emerald-600 text-white shadow-lg cursor-pointer";
-              labelBg = "bg-emerald-50 border-emerald-300 text-emerald-950";
-              starRow = `<span class="text-xs">⭐⭐⭐</span>`;
-            } else if (isCurrent) {
-              nodeBg = "bg-gradient-to-b from-amber-300 to-amber-500 border-amber-600 text-amber-950 day-pulse cursor-pointer";
-              labelBg = "bg-amber-50 border-amber-400 text-amber-950 shadow-sm";
-              starRow = `<span class="bg-amber-500 text-white px-2 py-0.5 rounded-full text-[10px] font-black">▶ MAIN!</span>`;
-            } else if (isAccessible) {
-              nodeBg = "bg-gradient-to-b from-sky-300 to-sky-500 border-sky-600 text-white shadow-md cursor-pointer";
-              labelBg = "bg-sky-50 border-sky-300 text-sky-950";
-              starRow = `<span class="text-[11px] font-black text-sky-600">▶ Siap Main</span>`;
-            }
-
-            return `
-              <div class="relative z-10 flex ${rowAlign}">
-                <div
-                  data-day-idx="${idx}"
-                  data-accessible="${isAccessible}"
-                  class="map-node-btn flex items-center gap-3 max-w-[92%] sm:max-w-[78%] ${
-                    isAccessible ? "cursor-pointer" : "cursor-not-allowed day-locked"
-                  }"
-                >
-                  <div class="relative shrink-0">
-                    ${
-                      isCurrent
-                        ? `
-                      <div class="avatar-bob absolute -top-7 left-1/2 -translate-x-1/2 w-10 h-10 rounded-full bg-white border-[3px] border-amber-400 shadow-lg p-1 flex items-center justify-center z-20" title="${escapeHtml(profile.name)} di sini!">
-                        <img src="${emojiToVectorUrl(profile.avatar)}" alt="${escapeHtml(profile.name)}" class="w-full h-full object-contain" onerror="this.replaceWith(document.createTextNode('${profile.avatar}'))" />
-                      </div>
-                    `
-                        : ""
-                    }
-                    <div class="w-20 h-20 sm:w-22 sm:h-22 rounded-full border-4 flex flex-col items-center justify-center ${nodeBg}">
-                      <div class="w-10 h-10 flex items-center justify-center">
-                        <img src="${emojiToVectorUrl(item.icon)}" alt="${escapeHtml(item.judul)}" class="w-9 h-9 object-contain drop-shadow-sm" onerror="this.replaceWith(document.createTextNode('${item.icon}'))" />
-                      </div>
-                      <span class="text-[10px] font-black leading-none mt-0.5">HARI ${item.hari}</span>
-                    </div>
-                    ${
-                      isCompleted
-                        ? `<span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white text-emerald-600 border-2 border-emerald-500 text-xs font-black flex items-center justify-center shadow">✓</span>`
-                        : ""
-                    }
-                  </div>
-
-                  <div class="rounded-2xl border-2 px-3.5 py-2.5 text-left min-w-0 flex-1 ${labelBg}">
-                    <div class="flex items-center justify-between gap-2 mb-0.5">
-                      <span class="text-[10px] font-black uppercase opacity-75">${escapeHtml(item.kategori)}</span>
-                      ${starRow}
-                    </div>
-                    <h4 class="font-fredoka text-sm sm:text-base font-bold leading-snug line-clamp-2">
-                      ${escapeHtml(item.judul)}
-                    </h4>
-                  </div>
-                </div>
-              </div>
-            `;
-          })
-          .join("")}
-      </div>
-    `;
-  }
-
   function renderHome() {
     const profile = getActiveProfile();
     if (!profile) return renderProfilesScreen();
@@ -2621,7 +2520,6 @@
 
     return `
       <div class="space-y-5 card-enter">
-        <!-- Hero Banner Ceria + Maskot Beraksesoris -->
         <div class="bg-gradient-to-br ${themeObj.hero} rounded-[2rem] p-5 sm:p-7 text-white shadow-xl border-4 border-white/80 relative overflow-hidden flex flex-col md:flex-row items-center gap-5">
           <div class="absolute -right-10 -top-10 w-44 h-44 bg-white/10 rounded-full pointer-events-none"></div>
           <div class="absolute -left-10 -bottom-12 w-36 h-36 bg-amber-300/20 rounded-full pointer-events-none"></div>
@@ -2673,11 +2571,14 @@
               `
                   : ""
               }
-              <button id="btn-open-balloon-game" type="button" class="btn-3d bg-rose-500 hover:bg-rose-600 text-white px-4 py-2.5 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
-                🎈 Game Balon
+              <button id="btn-open-story-book" type="button" class="btn-3d btn-3d-violet px-4 py-2.5 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
+                📖 Baca Cerita
               </button>
-              <button id="btn-open-reading-studio" type="button" class="btn-3d btn-3d-violet px-4 py-2.5 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
-                🎤 Skor Baca AI
+              <button id="btn-open-balloon-game" type="button" class="btn-3d bg-rose-500 hover:bg-rose-600 text-white px-4 py-2.5 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
+                🎈 Balon
+              </button>
+              <button id="btn-open-reading-studio" type="button" class="btn-3d btn-3d-sky px-4 py-2.5 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
+                🎤 Skor Baca
               </button>
               <button id="btn-open-shop" type="button" class="btn-3d bg-white text-amber-800 px-4 py-2.5 rounded-2xl font-fredoka font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
                 🛍️ Toko (${stickerCount})
@@ -2695,10 +2596,8 @@
           </div>
         </div>
 
-        <!-- Kartu Streak Harian & Peti Harta Karun -->
         ${renderStreakTreasureCard(profile)}
 
-        <!-- Bar Pilih Tema Dunia + Mode Tampilan Peta -->
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex flex-wrap items-center gap-1.5">${themeBarHtml}</div>
 
@@ -3418,6 +3317,11 @@
 
     if (state.isParentModalOpen) {
       document.getElementById("btn-close-parent-menu")?.addEventListener("click", closeParentModals);
+      document.getElementById("pm-btn-report")?.addEventListener("click", () => {
+        state.isParentModalOpen = false;
+        render();
+        openStoryAndReport("report");
+      });
       document.getElementById("pm-btn-voice")?.addEventListener("click", openVoiceSettings);
       document.getElementById("pm-btn-freemode")?.addEventListener("click", toggleFreeMode);
       document.getElementById("pm-btn-sfx")?.addEventListener("click", toggleSfx);
@@ -3476,6 +3380,7 @@
     }
 
     if (state.screen === "home") {
+      document.getElementById("btn-open-story-book")?.addEventListener("click", () => openStoryAndReport("story"));
       document.getElementById("btn-open-balloon-game")?.addEventListener("click", openBalloonGame);
       document.getElementById("btn-open-reading-studio")?.addEventListener("click", openReadingStudio);
       document.getElementById("btn-open-shop")?.addEventListener("click", openRewardShop);
