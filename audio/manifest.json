@@ -148,6 +148,15 @@
     "Kore::BU, RUNG, dibaca BURUNG! Burung terbang.": "audio/Kore/6d829ba5676a.wav",
     "Kore::PI, SANG, dibaca PISANG! Pisang manis.": "audio/Kore/2bec51ef3d9b.wav",
     "Kore::Ayo menulis BUNGA. Ikuti angka dan lampu yang bergerak ya!": "audio/Kore/79c908f5fae1.wav",
-    "Kore::Buah kuning yang manis adalah PISA...": "audio/Kore/6fdbdf1fa5b0.wav"
+    "Kore::Buah kuning yang manis adalah PISA...": "audio/Kore/6fdbdf1fa5b0.wav",
+    "Kore::Huruf N dan Y dibaca NY, seperti pada kata Nyamuk.": "audio/Kore/49f4235544f7.mp3",
+    "Kore::NYA, NYI, dibaca NYANYI! Nyanyi lagu.": "audio/Kore/516590efbefe.mp3",
+    "Kore::NYA, MUK, dibaca NYAMUK! Nyamuk kecil.": "audio/Kore/0016cdf43f13.mp3",
+    "Kore::PU, NYA, dibaca PUNYA! Saya punya buku.": "audio/Kore/5ab13aeffa9f.mp3",
+    "Kore::Ayo menulis NYANYI. Ikuti angka dan lampu yang bergerak ya!": "audio/Kore/cf310e828a29.mp3",
+    "Kore::Serangga 🦟 yang berbunyi ngung adalah...": "audio/Kore/0ac80e121b1c.mp3",
+    "Kore::IBU MASAK NASI!": "audio/Kore/cd19206a892e.mp3",
+    "Kore::Ayo menulis BACA BUKU. Ikuti angka dan lampu yang bergerak ya!": "audio/Kore/69b80cba36a6.mp3",
+    "Kore::Apa yang sedang dibaca Budi?": "audio/Kore/75c94462e6ca.mp3"
   }
 }
